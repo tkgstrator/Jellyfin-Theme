@@ -164,8 +164,13 @@ html[data-theme="light"] {
 
 /* The artwork layer is fixed to the viewport, so wherever the page content ends
  * it shows through underneath. Album and library pages have no hero and want it
- * gone; the artist page is built around it and keeps it. */
-:root:has(
+ * gone; the artist page is built around it and keeps it.
+ *
+ * Not in the narrow layout: Jellyfin's own arrangement there hangs the cover up
+ * into the backdrop's space, so removing it puts the artwork under the app bar.
+ * `layout-mobile` sits on the root element, which is the same element `:has()`
+ * is matching on. */
+:root:not(.layout-mobile):has(
 	#musicPage:not(.hide),
 	#playlistsPage:not(.hide),
 	#itemDetailPage:not(.hide):is(

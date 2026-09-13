@@ -272,8 +272,15 @@ html[data-theme="light"] {
 	[data-item-type="Audio"],
 	[data-item-type="Playlist"]
 ) {
-	& #itemBackdrop,
 	& .detailLogo {
+		display: none;
+	}
+
+	/* Removing the backdrop is safe only in the wide arrangement. Jellyfin's narrow
+	 * one hangs the cover upwards out of the text block and into the backdrop's
+	 * space, so taking that space away drops the artwork behind the app bar and
+	 * across the title. See the `.layout-mobile` block below. */
+	&:not(.layout-mobile #itemDetailPage) #itemBackdrop {
 		display: none;
 	}
 
@@ -350,13 +357,53 @@ html[data-theme="light"] {
 	[data-item-type="Audio"],
 	[data-item-type="Playlist"]
 ) {
+	/* Stock's narrow header is a fixed arrangement: the cover overhangs upward out
+	 * of the text block, and the block's own indent only clears the part of the
+	 * cover beside it. Repositioning the cover breaks that — anchoring it to the
+	 * top puts it straight across the title, because horizontally the two do
+	 * overlap. So the geometry is left alone here and only the finish is changed.
+	 * The wide arrangement further down is the one this half actually designs. */
 	& .detailImageContainer .card {
-		top: 0;
-		bottom: auto;
+		/* Stock glows the narrow cover so it reads against the backdrop behind it.
+		 * The square cards everywhere else in this half are flat. */
+		filter: none;
 	}
+}
 
-	& .infoWrapper {
-		min-height: 30vw;
+/* At tablet width the layout is still Jellyfin's narrow one — `layout-mobile`
+ * follows the user agent, not the window — so the two-column header below would
+ * otherwise indent the text a second time, on top of the indent stock already
+ * applies to clear its own cover. */
+.layout-mobile
+#itemDetailPage:is(
+	[data-item-type="MusicAlbum"],
+	[data-item-type="Audio"],
+	[data-item-type="Playlist"]
+) {
+	& .detailRibbon,
+	& .detailPagePrimaryContent {
+		padding-left: 4%;
+	}
+}
+
+/* A tablet is `layout-mobile` at a desktop width, and there Jellyfin's own
+ * numbers stop agreeing with each other: it drops the cover from 30% of the
+ * width to 20% but leaves the text indent at 18%, so the artwork covers the
+ * first characters of the title. The cover ends at 25vw (5% offset + 20vw), so
+ * the indent has to start after that. */
+@media (min-width: 648px) {
+	.layout-mobile
+		#itemDetailPage:is(
+			[data-item-type="MusicAlbum"],
+			[data-item-type="Audio"],
+			[data-item-type="Playlist"]
+		) {
+		/* The button row is a sibling of the text block, not inside it, so it does
+		 * not inherit the indent and would sit under the cover. */
+		& .infoWrapper,
+		& .mainDetailButtons {
+			padding-left: calc(21vw + 1rem);
+		}
 	}
 }
 
