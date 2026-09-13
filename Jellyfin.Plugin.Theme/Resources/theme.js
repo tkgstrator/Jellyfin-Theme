@@ -125,10 +125,28 @@
 	// --- landscape artwork ---------------------------------------------------
 
 	var ART_ATTRIBUTE = "data-theme-art";
-	// Only the video shapes, and only where a row is meant to read as a shelf.
-	// Square cards are music, and Apple Music's grids are square by design.
-	var ART_SELECTOR =
-		"#indexPage .card:is(.overflowPortraitCard, .portraitCard)";
+	// Every video surface, and only the video shapes on it. Square cards are music,
+	// and Apple Music's grids are square by design. Person cards are headshots:
+	// there is no landscape version of a face.
+	var ART_PAGES = [
+		"#indexPage",
+		"#moviesPage",
+		"#tvshowsPage",
+		"#boxsetsPage",
+		"#searchPage",
+		"#homevideos",
+		"#musicvideos",
+		"#liveTvPage",
+		'#itemDetailPage[data-item-type="Movie"]',
+		'#itemDetailPage[data-item-type="Series"]',
+		'#itemDetailPage[data-item-type="Season"]',
+		'#itemDetailPage[data-item-type="Episode"]',
+		'#itemDetailPage[data-item-type="BoxSet"]',
+	];
+	var ART_SELECTOR = ART_PAGES.map(
+		(page) =>
+			page + " .card:is(.overflowPortraitCard, .portraitCard):not(.personCard)",
+	).join(", ");
 	// Wide enough for a shelf tile at 2x, small enough not to cost a full backdrop.
 	var ART_WIDTH = 640;
 

@@ -228,32 +228,53 @@ html[data-theme="light"]
 	background-color: rgba(0, 0, 0, 0.06);
 }
 
-/* --- rows (home) -------------------------------------------------- */
+/* --- tiles, everywhere video lives -------------------------------- */
 
-#indexPage {
-	/* A Netflix row is the unit the whole page is built from, and three things make
-	 * it read that way: the tiles are large, they carry no caption, and the rows
-	 * are far enough apart to be separate objects. Jellyfin's defaults are the
-	 * opposite of all three — roughly nine tiles to a row at desktop width, each
-	 * captioned, with about a line of air between rows. */
-	& .verticalSection {
-		margin-bottom: 3vw;
-	}
-
+/* Measured off Netflix's own browse page at 1376 CSS px: tiles are 16:9, five and
+ * a half to a row, about 10px apart, and a row repeats every ~220px. A portrait
+ * poster at the same width is 3.4 times taller than that, which is why a shelf of
+ * them never read as a shelf. See docs/tokens.md.
+ *
+ * The list is spelled out rather than inherited from the palette block above,
+ * because this has to reach the related-items rows inside a video detail page —
+ * and must not reach an album page's track art. */
+:is(
+	#indexPage,
+	#moviesPage,
+	#tvshowsPage,
+	#boxsetsPage,
+	#searchPage,
+	#homevideos,
+	#musicvideos,
+	#liveTvPage,
+	#itemDetailPage:is(
+		[data-item-type="Movie"],
+		[data-item-type="Series"],
+		[data-item-type="Season"],
+		[data-item-type="Episode"],
+		[data-item-type="BoxSet"]
+	)
+) {
 	/* Netflix puts the title inside the artwork. Only the video shapes lose their
 	 * caption: square cards are music, and an Apple Music grid is captioned. */
-	& .card:is(.overflowPortraitCard, .overflowBackdropCard) .cardText {
+	&
+		.card:is(.portraitCard, .overflowPortraitCard, .overflowBackdropCard):not(
+			.personCard
+		)
+		.cardText {
 		display: none;
 	}
 
-	/* Measured off Netflix's own browse page at 1376 CSS px: tiles are 16:9, five
-	 * and a half to a row, about 10px apart, and a row repeats every ~220px. A
-	 * portrait poster at the same width is 3.4 times taller than that, which is
-	 * why the shelf never read as a shelf until theme.js started swapping in the
-	 * landscape artwork. See docs/tokens.md. */
 	@media (min-width: 700px) {
+		/* Rows scroll, so the tile width is a share of the row. */
 		& .card:is(.overflowPortraitCard, .overflowBackdropCard) {
 			width: 18.2%;
+		}
+
+		/* Grids wrap, and Jellyfin's ladder sizes them for portrait posters — at
+		 * 16:9 that leaves tiles half the height of a row's. */
+		& .itemsContainer.vertical-wrap > .card.portraitCard:not(.personCard) {
+			width: 20%;
 		}
 	}
 
@@ -269,6 +290,16 @@ html[data-theme="light"]
 		& .cardImageContainer {
 			background-image: var(--theme-art-image) !important;
 		}
+	}
+}
+
+/* --- rows (home) -------------------------------------------------- */
+
+#indexPage {
+	/* Netflix's rows are far enough apart to read as separate objects; Jellyfin
+	 * leaves about a line between them. */
+	& .verticalSection {
+		margin-bottom: 3vw;
 	}
 
 	& .sectionTitle {
