@@ -123,6 +123,28 @@ html[data-theme="light"] {
 	--jf-palette-secondary-main: var(--theme-netflix-red);
 }
 
+/* MUI keeps a dark and a light shade beside the main one and uses them for the
+ * things in between — the divider inside a button group, hover and active fills.
+ * Setting only `-main` left those on Jellyfin's blue, which is how a blue
+ * hairline survived between two red buttons. Derived here rather than written
+ * out, so the two halves each get their own shades from their own accent.
+ *
+ * This is also the reason to fix it through the variable and not the rule: the
+ * selector that consumes it is an emotion class, and those change on every web
+ * client build. */
+:root {
+	--jf-palette-primary-dark: color-mix(
+		in srgb,
+		#000 30%,
+		var(--jf-palette-primary-main)
+	);
+	--jf-palette-primary-light: color-mix(
+		in srgb,
+		#fff 30%,
+		var(--jf-palette-primary-main)
+	);
+}
+
 /* Jellyfin sits on a 14.88px root — 93% of the browser default — which is why
  * every measurement taken from Netflix or Apple Music landed 7% short when it
  * was written in rem. Both products sit on 16. Raising the root scales the whole
@@ -150,11 +172,58 @@ body {
 	.MuiMenuItem-root,
 	.MuiListItemText-primary,
 	.MuiInputBase-root,
+	.MuiChip-root,
 	.MuiChip-label,
 	.MuiTab-root,
 	.MuiToggleButton-root
 ) {
 	font-family: inherit;
+}
+
+/* --- the bits Jellyfin keeps outside MUI --------------------------- *
+ *
+ * Found by walking every route rather than by looking: the loading spinner, the
+ * sliders that are not the player's, and the icons in preference lists are all
+ * Material Design Lite components from the Emby era. They never went through the
+ * palette, so they stayed Jellyfin blue on pages this theme had otherwise
+ * repainted — and the spinner shows up on every page there is. */
+:is(
+	.mdl-spinner__layer-1,
+	.mdl-spinner__layer-2,
+	.mdl-spinner__layer-3,
+	.mdl-spinner__layer-4
+) {
+	border-color: var(--jf-palette-primary-main);
+}
+
+.mdl-slider-background-lower {
+	background-color: var(--jf-palette-primary-main);
+}
+
+/* MDL draws the thumb from the input's own `color`, so setting only the
+ * pseudo-elements leaves the blue in place on the browsers that use the other
+ * one. Setting `color` covers both, and the rules below make it explicit. */
+.mdl-slider {
+	color: var(--jf-palette-primary-main);
+}
+
+.mdl-slider::-webkit-slider-thumb {
+	background-color: var(--jf-palette-primary-main);
+	border-color: var(--jf-palette-primary-main);
+}
+
+.mdl-slider::-moz-range-thumb {
+	background-color: var(--jf-palette-primary-main);
+	border-color: var(--jf-palette-primary-main);
+}
+
+/* The icon chips down the left of the Home preferences list are filled discs, so
+ * the blue is their background rather than their glyph. Jellyfin writes it as a
+ * literal `#00a4dc` under `.listItemIcon:not(.listItemIcon-transparent)`, so the
+ * same shape is needed to outrank it — the palette variable never reaches this
+ * one at all. */
+.listItemIcon:not(.listItemIcon-transparent) {
+	background-color: var(--jf-palette-primary-main);
 }
 
 :root:has(#musicPage:not(.hide), #playlistsPage:not(.hide)),
