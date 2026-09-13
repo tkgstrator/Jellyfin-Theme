@@ -14,10 +14,14 @@ html[data-theme="light"] {
 	--theme-music-name-shadow: none;
 }
 
+/* Spelled out rather than `[data-item-type^="Music"]`, which also catches
+ * MusicVideo — that is video, and the other half owns it. */
 #musicPage,
 #playlistsPage,
 #itemDetailPage:is(
-	[data-item-type^="Music"],
+	[data-item-type="MusicAlbum"],
+	[data-item-type="MusicArtist"],
+	[data-item-type="MusicGenre"],
 	[data-item-type="Audio"],
 	[data-item-type="Playlist"]
 ) {
@@ -34,7 +38,9 @@ html[data-theme="light"] {
 	#musicPage,
 	#playlistsPage,
 	#itemDetailPage:is(
-		[data-item-type^="Music"],
+		[data-item-type="MusicAlbum"],
+		[data-item-type="MusicArtist"],
+		[data-item-type="MusicGenre"],
 		[data-item-type="Audio"],
 		[data-item-type="Playlist"]
 	)
@@ -135,9 +141,22 @@ html[data-theme="light"] {
 		background-color: transparent;
 	}
 
+	/* In the narrow arrangement Jellyfin positions the cover absolutely and pads
+	 * this wrapper by a third of the page to clear it. The full width below is for
+	 * the column the ribbon becomes on a wide page; without a border box the two
+	 * add up and the title, artist and metadata are carried off the right edge. */
 	& .infoWrapper {
+		box-sizing: border-box;
 		flex: 0 0 auto;
 		width: 100%;
+	}
+
+	/* Jellyfin centres the header text in its narrow arrangement, but it puts the
+	 * cover in the top-left corner of that same header, so a centred title lines up
+	 * with nothing. Apple Music hangs the text off the artwork's edge. */
+	& :is(.itemName, .parentName, .itemMiscInfo, .mainDetailButtons) {
+		text-align: start;
+		justify-content: flex-start;
 	}
 
 	/* .itemName inherits the page's 70% body colour, which reads as a caption
@@ -193,6 +212,10 @@ html[data-theme="light"] {
 	}
 
 	& .mainDetailButtons {
+		/* Five actions do not fit the text column at the narrowest width the
+		 * two-column header runs at, and without wrapping they push the document
+		 * into a horizontal scroll. */
+		flex-wrap: wrap;
 		gap: 0.5rem;
 		margin: 0;
 	}
@@ -254,49 +277,27 @@ html[data-theme="light"] {
 		display: none;
 	}
 
-	/* Jellyfin floats the poster and lets the ribbon wrap around it, which puts
-	 * the title wherever the float happens to end. Apple Music wants a fixed
-	 * two-column header, so the cover is taken out of the flow and both the
-	 * ribbon and the body are indented past it by the same amount. */
-	/* The cover is out of the flow, so nothing below it knows how tall it is. A
-	 * single track has almost no header text and the next section would ride up
-	 * underneath the artwork. */
-	& .detailPagePrimaryContainer {
-		position: relative;
-		box-sizing: border-box;
-		min-height: calc(2.5rem + 19rem + 1.5rem);
-		padding-top: 2.5rem;
-	}
-
-	& .detailImageContainer {
-		position: absolute;
-		top: 2.5rem;
-		left: 4%;
-		width: 19rem;
-	}
-
-	& .detailImageContainer .card {
-		top: 0;
-		left: 0;
-		width: 100%;
-		margin: 0;
-	}
-
-	& .detailImageContainer .cardImageContainer {
-		border-radius: 7px;
-	}
-
+	/* Stock indents the ribbon by a third of the page so it clears the floated
+	 * cover. That is a proportion, so on a phone it is still a third of the page
+	 * and the title is left a strip too narrow to hold one word — Jellyfin's own
+	 * narrow arrangement is no better than ours here, so there is nothing to fall
+	 * back to. The gutter every other page uses is the narrow header; the
+	 * two-column one below puts the indent back once there is room for it. */
 	& .detailRibbon,
 	& .detailPagePrimaryContent {
 		box-sizing: border-box;
 		width: 100%;
-		padding-left: calc(4% + 21rem);
+		padding-left: 4%;
 		padding-right: 4%;
 	}
 
 	/* Stock pulls the ribbon up over the backdrop that is no longer there. */
 	& .detailRibbon {
 		margin-top: 0;
+	}
+
+	& .detailImageContainer .cardImageContainer {
+		border-radius: 7px;
 	}
 
 	/* 26px/30px, measured off an album page. */
@@ -306,11 +307,96 @@ html[data-theme="light"] {
 	}
 }
 
+/* The cover is the one thing in this header whose width does not scale, so on a
+ * narrow page it stacks above the title rather than sitting beside it.
+ *
+ * There are two cover elements in the detail DOM and Jellyfin shows one per
+ * layout, so this is only for the one desktop layout shows. The phone element is
+ * sized by rules of its own that already work; reaching it here — the cap below
+ * in particular — grows the artwork to the full width of the page. */
+.layout-desktop
+#itemDetailPage:is(
+	[data-item-type="MusicAlbum"],
+	[data-item-type="Audio"],
+	[data-item-type="Playlist"]
+) {
+	& .detailImageContainer {
+		width: min(19rem, 56vw);
+		margin-left: 4%;
+	}
+
+	/* Two stock rules assume a cover that floats beside the text: the card floats,
+	 * which leaves the container zero-height and the ribbon sitting on top of the
+	 * artwork, and it is capped at a quarter of the viewport, which once the cover
+	 * is stacked is a thumbnail. The container decides the size here. */
+	& .detailImageContainer .card {
+		float: none;
+		top: 0;
+		left: 0;
+		width: 100%;
+		max-width: none;
+		margin: 0;
+	}
+}
+
+/* Apple Music's two-column header only works while the text column is at least
+ * as wide as the cover beside it. Both sides of the indent are fixed — 19rem of
+ * cover and 21rem to clear it — so every pixel a narrower window takes comes out
+ * of the text. 40rem of fixed structure against the 92% the gutters leave puts
+ * the crossover at 648px; below it the text column is the thinner of the two and
+ * the body starts breaking a word to a line.
+ *
+ * Width is not the only condition. Jellyfin picks its arrangement from a class
+ * it sets by device detection rather than from a media query, so a tablet gets
+ * `layout-mobile` at any width — and there it lays the cover out itself, in the
+ * flow, where an indent meant to clear an absolutely positioned one would be a
+ * third of the page cleared for nothing. */
+@media (min-width: 648px) {
+	.layout-desktop
+		#itemDetailPage:is(
+			[data-item-type="MusicAlbum"],
+			[data-item-type="Audio"],
+			[data-item-type="Playlist"]
+		) {
+		/* The cover is out of the flow, so nothing below it knows how tall it is. A
+		 * single track has almost no header text and the next section would ride up
+		 * underneath the artwork. */
+		& .detailPagePrimaryContainer {
+			position: relative;
+			box-sizing: border-box;
+			min-height: calc(2.5rem + 19rem + 1.5rem);
+			padding-top: 2.5rem;
+		}
+
+		/* Jellyfin floats the poster and lets the ribbon wrap around it, which puts
+		 * the title wherever the float happens to end. Apple Music wants a fixed
+		 * two-column header, so the cover is taken out of the flow and both the
+		 * ribbon and the body are indented past it by the same amount. */
+		& .detailImageContainer {
+			position: absolute;
+			top: 2.5rem;
+			left: 4%;
+			width: 19rem;
+			margin-left: 0;
+		}
+
+		& .detailRibbon,
+		& .detailPagePrimaryContent {
+			padding-left: calc(4% + 21rem);
+		}
+	}
+}
+
 /* --- track list --------------------------------------------------- */
 
 /* Apple Music rows: a muted index, the title, the duration, and a hairline that
  * starts where the title starts rather than at the edge of the page. */
-#itemDetailPage:is([data-item-type^="Music"], [data-item-type="Playlist"]) {
+#itemDetailPage:is(
+	[data-item-type="MusicAlbum"],
+	[data-item-type="MusicArtist"],
+	[data-item-type="MusicGenre"],
+	[data-item-type="Playlist"]
+) {
 	& .listItem {
 		min-height: 3.1rem;
 		border-radius: var(--jf-shape-borderRadius);
@@ -407,6 +493,12 @@ html[data-theme="light"] {
 		width: 100%;
 		padding-left: 4%;
 		padding-right: 4%;
+	}
+
+	/* The narrow arrangement clears the cover from here rather than from the
+	 * ribbon, so hiding the artwork leaves this indent behind too. */
+	& .infoWrapper {
+		padding-left: 0;
 	}
 
 	& .detailRibbon {
