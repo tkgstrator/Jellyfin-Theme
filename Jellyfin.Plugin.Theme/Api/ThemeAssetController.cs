@@ -21,13 +21,23 @@ namespace Jellyfin.Plugin.Theme.Api;
 public class ThemeAssetController : ControllerBase
 {
     /// <summary>
-    /// Gets the theme stylesheet.
+    /// Gets one of the theme stylesheets. Only theme.css is linked from the document;
+    /// it pulls the other two in with an @import.
     /// </summary>
+    /// <param name="name">Stylesheet name, without the extension.</param>
     /// <response code="200">Stylesheet returned.</response>
+    /// <response code="404">No stylesheet goes by that name.</response>
     /// <returns>The stylesheet.</returns>
-    [HttpGet("theme.css")]
+    [HttpGet("{name}.css")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public ActionResult GetStylesheet() => Asset("theme.css", "text/css");
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult GetStylesheet(string name) => name switch
+    {
+        // An allow-list rather than a sanitised path: the parameter reaches a
+        // resource lookup, and there is no reason for it to be open-ended.
+        "theme" or "theme-video" or "theme-music" => Asset($"{name}.css", "text/css"),
+        _ => NotFound(),
+    };
 
     /// <summary>
     /// Gets the theme script.
@@ -40,6 +50,11 @@ public class ThemeAssetController : ControllerBase
 
     private ActionResult Asset(string name, string contentType)
     {
+        // Only theme.css carries the version query; the sheets it imports are asked for
+        // by a fixed URL, so without this a plugin update would leave the old ones in
+        // the browser cache. The assets are a few kilobytes, so revalidating is cheap.
+        Response.Headers.CacheControl = "no-cache";
+
         var assembly = typeof(Plugin).Assembly;
         var stream = assembly.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Resources.{name}");
 

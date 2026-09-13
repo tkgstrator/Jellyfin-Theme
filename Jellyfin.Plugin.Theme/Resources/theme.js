@@ -1,13 +1,13 @@
 /*
- * The only thing this script is allowed to do is write `data-item-type` back onto
+ * The only thing this script is allowed to do is write `data-item-type` onto
  * #itemDetailPage. See docs/design.md section 1.
  *
  * Library pages expose their kind through a stable id (#moviesPage, #musicPage, ...),
  * so they need no JavaScript. The detail page is the exception: movies, albums and
  * artists all render the same #itemDetailPage, and `item.Type` never reaches the DOM.
  *
- * Everything visual lives in theme.css. If this script breaks, the detail page falls
- * back to the default palette rather than losing its layout.
+ * Everything visual lives in the stylesheets. If this script breaks, the detail page
+ * falls back to the default palette rather than losing its layout.
  */
 (() => {
 	var ATTRIBUTE = "data-item-type";
@@ -28,36 +28,34 @@
 		return new URLSearchParams(query).get("id");
 	}
 
-	function lookupType(itemId) {
-		if (types.has(itemId)) {
-			return Promise.resolve(types.get(itemId));
-		}
+	// There can be more than one #itemDetailPage: the router mounts a new one and
+	// leaves the old, hidden, ahead of it in the document. The visible one is the
+	// only one worth writing to.
+	function visiblePage() {
+		return document.querySelector("#itemDetailPage:not(.hide)");
+	}
 
-		var client = window.ApiClient;
-		if (!client) {
-			return Promise.resolve(null);
-		}
-
-		return client.getItem(client.getCurrentUserId(), itemId).then(
-			(item) => {
-				var type = item && item.Type ? item.Type : null;
-				types.set(itemId, type);
-				return type;
-			},
-			() => null,
+	// The router leaves the page it navigated away from mounted with `.hide`, so a
+	// stale attribute stays in the document and keeps matching the `:has()` rules
+	// that pick a palette. Clearing on every navigation is what keeps the music
+	// pages from inheriting the video accent and the other way round.
+	function clearAttribute() {
+		var pages = document.querySelectorAll("#itemDetailPage[" + ATTRIBUTE + "]");
+		Array.prototype.forEach.call(pages, (page) =>
+			page.removeAttribute(ATTRIBUTE),
 		);
 	}
 
-	// The router swaps the page in asynchronously, so the element is usually not there
-	// yet when the hash changes.
-	function whenPageReady() {
+	// Neither the page element nor the API client is there when this first runs:
+	// the router swaps pages in asynchronously and the app bundle boots after us.
+	function poll(get) {
 		return new Promise((resolve) => {
 			var deadline = Date.now() + POLL_TIMEOUT_MS;
 
 			(function attempt() {
-				var page = document.querySelector("#itemDetailPage");
-				if (page || Date.now() > deadline) {
-					resolve(page);
+				var value = get();
+				if (value || Date.now() > deadline) {
+					resolve(value || null);
 					return;
 				}
 
@@ -66,32 +64,53 @@
 		});
 	}
 
+	function lookupType(itemId) {
+		if (types.has(itemId)) {
+			return Promise.resolve(types.get(itemId));
+		}
+
+		return poll(() => window.ApiClient).then((client) => {
+			if (!client) {
+				return null;
+			}
+
+			return client.getItem(client.getCurrentUserId(), itemId).then(
+				(item) => {
+					var type = item && item.Type ? item.Type : null;
+					types.set(itemId, type);
+					return type;
+				},
+				() => null,
+			);
+		});
+	}
+
 	function apply() {
-		var itemId = currentItemId();
 		var token = {};
 		pending = token;
 
+		clearAttribute();
+
+		var itemId = currentItemId();
 		if (!itemId) {
 			return;
 		}
 
-		Promise.all([whenPageReady(), lookupType(itemId)]).then((results) => {
+		Promise.all([poll(visiblePage), lookupType(itemId)]).then((results) => {
 			// A newer navigation started while we were waiting.
 			if (pending !== token) {
 				return;
 			}
 
-			var page = results[0];
+			// Re-read rather than trusting what the poll found: navigating between two
+			// detail pages leaves the old element in the document, hidden and ahead of
+			// the new one, so whichever element was current a moment ago may no longer
+			// be the one on screen.
+			var page = visiblePage();
 			var type = results[1];
 
-			if (!page) {
-				return;
-			}
-
-			if (type) {
+			if (page && type) {
 				page.setAttribute(ATTRIBUTE, type);
-			} else {
-				page.removeAttribute(ATTRIBUTE);
 			}
 		});
 	}

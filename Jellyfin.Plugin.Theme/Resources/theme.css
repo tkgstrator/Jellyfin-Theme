@@ -1,51 +1,203 @@
 /*
- * Scaffold only. The visual work is not done yet — this file establishes the
- * structure that docs/design.md sections 2 and 3 call for, so that adding rules
- * later is a matter of filling blocks in rather than deciding where they go.
+ * Video looks like Netflix, music looks like Apple Music.
  *
- * Rules:
+ * Rules this file lives by (docs/design.md):
  *   - Colour, radius, shadow and spacing go through MUI's CSS variables (`--jf-*`).
- *   - Structure goes through the Emby-derived class names (`.card`, `.detailRibbon`,
+ *   - Structure goes through Emby-derived class names (`.card`, `.detailRibbon`,
  *     `.listItem`, ...) and the page ids.
  *   - CSS Modules hashes (`.a000b79c5c06db187695`) and emotion runtime classes
  *     (`.css-1x2y3z`) are off limits: they change on every web client build.
  *   - Dark and light are separate `[data-theme]` attributes, not
  *     `prefers-color-scheme`, so both need definitions.
+ *
+ * Which half applies is decided two ways, neither of which needs JavaScript to
+ * paint anything:
+ *   - library pages by id (`#moviesPage` vs `#musicPage`),
+ *   - cards by aspect ratio (`.portraitCard` / `.backdropCard` are video,
+ *     `.squareCard` is music), which is what makes the mixed home page work.
+ * The detail page is the exception: it renders the same DOM for a film and for
+ * an album, so theme.js writes `data-item-type` back onto `#itemDetailPage`.
+ *
+ * This file holds what both halves share. The halves themselves are split out so
+ * they can be read — and changed — without stepping on each other. Only this file
+ * is linked from the document; the imports are relative to `/Theme/`, which keeps
+ * working under a base-url prefix.
  */
 
+@import url("theme-video.css");
+@import url("theme-music.css");
+
 /* ------------------------------------------------------------------ *
- * Shared tokens
+ * Tokens
  * ------------------------------------------------------------------ */
+
+/* Measured from the real products rather than remembered — docs/tokens.md records
+ * where each number came from. Two of them are counter-intuitive: Apple Music's
+ * dark ground is #1f1f1f rather than black, and its red is #fa586a on the web,
+ * not the #fa243c of the app icon. */
+:root {
+	--theme-netflix-red: #e50914;
+	--theme-netflix-bg: #141414;
+	--theme-applemusic-red: #fa586a;
+	--theme-applemusic-bg: #1f1f1f;
+
+	--theme-font-video:
+		"Netflix Sans", "Helvetica Neue", "Segoe UI", Roboto, "Noto Sans",
+		sans-serif;
+	--theme-font-music:
+		-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",
+		"Hiragino Sans", "Noto Sans JP", sans-serif;
+
+	--theme-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* MUI writes its own `[data-theme="dark"] { --jf-* }` block into the head at
+ * runtime. Qualifying with the element wins on specificity regardless of which
+ * stylesheet the browser saw last. */
+html[data-theme="dark"] {
+	--jf-palette-background-default: var(--theme-applemusic-bg);
+	--jf-palette-background-paper: #181818;
+	--theme-hairline: rgba(255, 255, 255, 0.1);
+	--theme-text-muted: rgba(255, 255, 255, 0.55);
+	--theme-row-hover: rgba(255, 255, 255, 0.07);
+	--theme-chip: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="light"] {
+	--jf-palette-background-default: #fff;
+	--jf-palette-background-paper: #f5f5f7;
+	--theme-hairline: rgba(0, 0, 0, 0.11);
+	--theme-text-muted: rgba(0, 0, 0, 0.56);
+	--theme-row-hover: rgba(0, 0, 0, 0.05);
+	--theme-chip: rgba(0, 0, 0, 0.08);
+}
+
+/* Everything above the page element — the ground the whole document is painted
+ * on, the app bar, the library toolbar — has to be told which half is showing,
+ * because none of it is a descendant of the page. `:has()` on the root is the
+ * only way a page id reaches it.
+ *
+ * Two things make the condition longer than it looks like it should be:
+ *
+ *   - The ground cannot be painted on the page element. The detail page shows
+ *     its artwork through a transparent window in itself, and anything opaque
+ *     on the page covers that artwork up.
+ *   - The router leaves the page it navigated away from mounted with `.hide`,
+ *     so without that guard a film visited five minutes ago would still be
+ *     deciding the palette of the album page on screen now. theme.js clears the
+ *     stale attribute as well; this is the half of the fix that does not depend
+ *     on script running.
+ *
+ * The list is explicit rather than "video unless music" on purpose. Letting the
+ * video accent be the default would also repaint the dashboard, where the
+ * primary action would then be the same red as Restart and Shutdown.
+ */
 
 :root {
-	--theme-netflix-accent: #e50914;
-	--theme-applemusic-accent: #fa243c;
+	--theme-ground: var(--theme-netflix-bg);
+}
+
+html[data-theme="light"] {
+	--theme-ground: var(--jf-palette-background-default);
+}
+
+:root:has(
+	#moviesPage:not(.hide),
+	#tvshowsPage:not(.hide),
+	#boxsetsPage:not(.hide),
+	#homevideos:not(.hide),
+	#musicvideos:not(.hide),
+	#liveTvPage:not(.hide),
+	#indexPage:not(.hide),
+	#searchPage:not(.hide),
+	#itemDetailPage:not(.hide)[data-item-type="MusicVideo"],
+	#itemDetailPage:not(.hide):is(
+			[data-item-type="Movie"],
+			[data-item-type="Series"],
+			[data-item-type="Season"],
+			[data-item-type="Episode"],
+			[data-item-type="BoxSet"]
+		)
+) {
+	--jf-palette-primary-main: var(--theme-netflix-red);
+	--jf-palette-secondary-main: var(--theme-netflix-red);
+
+	/* Netflix fades its header into the artwork. Built from the ground rather than
+	 * from black, so the light palette gets a light scrim instead of a grey smear
+	 * across the top of a white page. */
+	& .MuiAppBar-root {
+		background-image: linear-gradient(
+			to bottom,
+			color-mix(in srgb, var(--theme-ground) 92%, transparent) 0%,
+			color-mix(in srgb, var(--theme-ground) 55%, transparent) 55%,
+			transparent 100%
+		);
+	}
+}
+
+/* Spelled out rather than `[data-item-type^="Music"]`, which also catches
+ * MusicVideo — that is video, and belongs to the other half. */
+:root:has(
+	#musicPage:not(.hide),
+	#playlistsPage:not(.hide),
+	#itemDetailPage:not(.hide):is(
+			[data-item-type="MusicAlbum"],
+			[data-item-type="MusicArtist"],
+			[data-item-type="MusicGenre"],
+			[data-item-type="Audio"],
+			[data-item-type="Playlist"]
+		)
+) {
+	--theme-ground: var(--jf-palette-background-default);
+	--jf-palette-primary-main: var(--theme-applemusic-red);
+	--jf-palette-secondary-main: var(--theme-applemusic-red);
+
+	/* Apple Music keeps a frosted bar instead. */
+	& .MuiAppBar-root {
+		background-image: none;
+		background-color: color-mix(in srgb, var(--theme-ground) 72%, transparent);
+		backdrop-filter: saturate(180%) blur(20px);
+		border-bottom: 1px solid var(--theme-hairline);
+		font-family: var(--theme-font-music);
+	}
+}
+
+/* The artwork layer is fixed to the viewport, so wherever the page content ends
+ * it shows through underneath. Album and library pages have no hero and want it
+ * gone; the artist page is built around it and keeps it. */
+:root:has(
+	#musicPage:not(.hide),
+	#playlistsPage:not(.hide),
+	#itemDetailPage:not(.hide):is(
+			[data-item-type="MusicAlbum"],
+			[data-item-type="Audio"],
+			[data-item-type="Playlist"]
+		)
+) .backdropContainer {
+	display: none;
+}
+
+/* Both of these are specificity fights rather than design decisions:
+ *   - MUI's baseline sets the document background from a <style> it injects at
+ *     runtime, which lands after this sheet, so `html` alone loses to it.
+ *   - Jellyfin's `.noBackdropTransparency .detailPageWrapperContainer` paints
+ *     the body of the detail page in the palette background, which is a
+ *     different colour from our ground and leaves a seam straight across the
+ *     page where the hero ends. */
+html:root,
+.backgroundContainer:not(.backgroundContainer-transparent),
+#itemDetailPage .detailPageWrapperContainer {
+	background-color: var(--theme-ground);
 }
 
 /* ------------------------------------------------------------------ *
- * Video — Netflix-like
+ * Shared chrome
  * ------------------------------------------------------------------ */
 
-#moviesPage,
-#tvshowsPage,
-#boxsetsPage,
-#itemDetailPage[data-item-type="Movie"],
-#itemDetailPage[data-item-type="Series"],
-#itemDetailPage[data-item-type="Season"],
-#itemDetailPage[data-item-type="Episode"],
-#itemDetailPage[data-item-type="BoxSet"] {
-	--jf-palette-primary-main: var(--theme-netflix-accent);
-}
-
-/* ------------------------------------------------------------------ *
- * Music — Apple Music-like
- * ------------------------------------------------------------------ */
-
-#musicPage,
-#playlistsPage,
-#itemDetailPage[data-item-type="MusicAlbum"],
-#itemDetailPage[data-item-type="MusicArtist"],
-#itemDetailPage[data-item-type="Audio"],
-#itemDetailPage[data-item-type="Playlist"] {
-	--jf-palette-primary-main: var(--theme-applemusic-accent);
+/* Netflix's shelf headings measure 24px/500, and neither product tightens its
+ * tracking — so this does not either. */
+.sectionTitle {
+	font-family: var(--theme-font-video);
+	font-size: 1.5rem;
+	font-weight: 500;
 }

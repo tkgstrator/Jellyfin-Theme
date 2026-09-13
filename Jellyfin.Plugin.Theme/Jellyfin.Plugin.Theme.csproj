@@ -38,6 +38,10 @@
     <EmbeddedResource Include="Configuration\configPage.html" />
     <None Remove="Resources\theme.css" />
     <EmbeddedResource Include="Resources\theme.css" />
+    <None Remove="Resources\theme-video.css" />
+    <EmbeddedResource Include="Resources\theme-video.css" />
+    <None Remove="Resources\theme-music.css" />
+    <EmbeddedResource Include="Resources\theme-music.css" />
     <None Remove="Resources\theme.js" />
     <EmbeddedResource Include="Resources\theme.js" />
   </ItemGroup>

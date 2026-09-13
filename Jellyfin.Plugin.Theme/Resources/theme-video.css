@@ -1,0 +1,610 @@
+/* ------------------------------------------------------------------ *
+ * Video — Netflix-like
+ * ------------------------------------------------------------------ */
+
+#moviesPage,
+#tvshowsPage,
+#boxsetsPage,
+#homevideos,
+#musicvideos,
+#liveTvPage,
+#indexPage,
+#itemDetailPage:is(
+	[data-item-type="Movie"],
+	[data-item-type="Series"],
+	[data-item-type="Season"],
+	[data-item-type="Episode"],
+	[data-item-type="BoxSet"]
+) {
+	--jf-palette-primary-main: var(--theme-netflix-red);
+	--jf-palette-secondary-main: var(--theme-netflix-red);
+	--jf-shape-borderRadius: 4px;
+
+	font-family: var(--theme-font-video);
+}
+
+/* --- cards ------------------------------------------------------- */
+
+/* The home page mixes both halves in one column of rows, so video tiles are
+ * picked out by shape rather than by the page they sit on. That is why the same
+ * five class names are repeated below instead of being scoped to a page id.
+ *
+ * Netflix rows lift the tile out of the row on hover: it grows, gains a hard
+ * shadow, and covers its neighbours. `.cardScalable` already clips the artwork,
+ * so scaling that box leaves the grid still. */
+.card:is(
+	.portraitCard,
+	.backdropCard,
+	.overflowPortraitCard,
+	.overflowBackdropCard,
+	.bannerCard
+) {
+	position: relative;
+	transition: z-index 0s 0.25s;
+}
+
+.card:is(
+	.portraitCard,
+	.backdropCard,
+	.overflowPortraitCard,
+	.overflowBackdropCard,
+	.bannerCard
+):hover {
+	z-index: 30;
+	transition: z-index 0s;
+}
+
+/* Stock leaves 1.2em between tiles, which reads as a gallery; a Netflix row is
+ * nearly flush, so the lift on hover has something to push against. The tile
+ * pitch is fixed by the card, so narrowing the gutter widens the artwork.
+ *
+ * The gutter comes from `[dir] .itemsContainer > .card > .cardBox`, so the
+ * container and the direction attribute have to be named here too or the shorter
+ * selector wins. The bottom margin is `!important` in the shipped sheet and is
+ * left where it is: it is the room the title sits in. */
+:is([dir="ltr"], [dir="rtl"])
+	.itemsContainer
+	> .card:is(
+		.portraitCard,
+		.backdropCard,
+		.overflowPortraitCard,
+		.overflowBackdropCard,
+		.bannerCard
+	)
+	> .cardBox {
+	margin-top: 0.3em;
+	margin-right: 0.45em;
+	margin-left: 0;
+}
+
+.card:is(
+		.portraitCard,
+		.backdropCard,
+		.overflowPortraitCard,
+		.overflowBackdropCard,
+		.bannerCard
+	)
+	.cardScalable {
+	border-radius: 4px;
+	overflow: hidden;
+	background-color: #0b0b0b;
+}
+
+/* The whole tile grows, artwork and caption together. Scaling only the artwork
+ * — the obvious target, since it is the box that clips — makes it swell over its
+ * own title, which no amount of z-index makes look deliberate. Transforms do not
+ * affect layout either way, so the row stays still. */
+.card:is(
+	.portraitCard,
+	.backdropCard,
+	.overflowPortraitCard,
+	.overflowBackdropCard,
+	.bannerCard
+) .cardBox {
+	transition:
+		transform 0.3s var(--theme-ease),
+		box-shadow 0.3s var(--theme-ease);
+}
+
+.card:is(
+		.portraitCard,
+		.backdropCard,
+		.overflowPortraitCard,
+		.overflowBackdropCard,
+		.bannerCard
+	):hover
+	.cardBox {
+	transform: scale(1.08);
+	box-shadow: 0 16px 36px rgba(0, 0, 0, 0.8);
+}
+
+/* Jellyfin's own hover layer is a flat 50% black over the whole tile, which
+ * hides the artwork the row exists to show. Netflix darkens only the foot, where
+ * the controls are, and leaves the picture alone. The solid colour has to go or
+ * it sits underneath the gradient and dims everything anyway. */
+.card:is(
+	.portraitCard,
+	.backdropCard,
+	.overflowPortraitCard,
+	.overflowBackdropCard,
+	.bannerCard
+) .cardOverlayContainer {
+	background-color: transparent;
+	background-image: linear-gradient(
+		to top,
+		rgba(0, 0, 0, 0.9) 0%,
+		rgba(0, 0, 0, 0.3) 42%,
+		transparent 72%
+	);
+}
+
+/* Netflix's hover play affordance is a white disc, and it is the one bright
+ * thing on the tile. The shipped `.cardOverlayButton-*` rules are short
+ * selectors, so naming the container is enough to win without `!important`. */
+.card:is(
+		.portraitCard,
+		.backdropCard,
+		.overflowPortraitCard,
+		.overflowBackdropCard,
+		.bannerCard
+	)
+	.cardOverlayContainer
+	.cardOverlayFab-primary {
+	border-color: #fff;
+	background-color: #fff;
+	color: #000;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+
+.card:is(
+		.portraitCard,
+		.backdropCard,
+		.overflowPortraitCard,
+		.overflowBackdropCard,
+		.bannerCard
+	)
+	.cardOverlayContainer
+	.cardOverlayFab-primary:hover {
+	background-color: rgba(255, 255, 255, 0.8);
+}
+
+/* Titles under video tiles stay, but quietly: the artwork already carries them.
+ * Keyed off the shape rather than the page, so the music tiles sharing the home
+ * page keep whatever the other half gives them. */
+.card:is(
+	.portraitCard,
+	.backdropCard,
+	.overflowPortraitCard,
+	.overflowBackdropCard,
+	.bannerCard
+) .cardText {
+	font-size: 0.85rem;
+}
+
+.card:is(
+		.portraitCard,
+		.backdropCard,
+		.overflowPortraitCard,
+		.overflowBackdropCard,
+		.bannerCard
+	)
+	.cardText-first {
+	color: rgba(255, 255, 255, 0.92);
+}
+
+.card:is(
+		.portraitCard,
+		.backdropCard,
+		.overflowPortraitCard,
+		.overflowBackdropCard,
+		.bannerCard
+	)
+	.cardText-secondary {
+	color: var(--theme-text-muted);
+	font-size: 0.8rem;
+}
+
+html[data-theme="light"]
+	.card:is(
+		.portraitCard,
+		.backdropCard,
+		.overflowPortraitCard,
+		.overflowBackdropCard,
+		.bannerCard
+	)
+	.cardText-first {
+	color: var(--jf-palette-text-primary);
+}
+
+html[data-theme="light"]
+	.card:is(
+		.portraitCard,
+		.backdropCard,
+		.overflowPortraitCard,
+		.overflowBackdropCard,
+		.bannerCard
+	)
+	.cardScalable {
+	background-color: rgba(0, 0, 0, 0.06);
+}
+
+/* --- rows (home) -------------------------------------------------- */
+
+#indexPage {
+	& .verticalSection {
+		margin-bottom: 1.2rem;
+	}
+
+	& .sectionTitle {
+		color: rgba(255, 255, 255, 0.93);
+	}
+
+	/* Netflix keeps "Explore All" out of the way until the row is under the
+	 * pointer. The chevron is the whole affordance here, so it is what hides. */
+	& .sectionTitleTextButton .material-icons {
+		opacity: 0;
+		transform: translateX(-0.3em);
+		transition:
+			opacity 0.2s var(--theme-ease),
+			transform 0.2s var(--theme-ease);
+	}
+
+	& .verticalSection:hover .sectionTitleTextButton .material-icons {
+		opacity: 1;
+		transform: none;
+	}
+
+	& .emby-scrollbuttons-button {
+		color: rgba(255, 255, 255, 0.6);
+		transition: color 0.2s;
+	}
+
+	& .emby-scrollbuttons-button:hover {
+		color: #fff;
+	}
+}
+
+html[data-theme="light"] #indexPage {
+	& .sectionTitle {
+		color: var(--jf-palette-text-primary);
+	}
+
+	& .emby-scrollbuttons-button {
+		color: var(--theme-text-muted);
+	}
+
+	& .emby-scrollbuttons-button:hover {
+		color: var(--jf-palette-text-primary);
+	}
+}
+
+/* --- detail page -------------------------------------------------- */
+
+/* The logo steps aside at every width: it is reused across navigations and can
+ * still be showing the previous item. The hero itself is further down, gated on
+ * the width where there is artwork to build it from. */
+#itemDetailPage:is(
+	[data-item-type="Movie"],
+	[data-item-type="Series"],
+	[data-item-type="Season"],
+	[data-item-type="Episode"],
+	[data-item-type="BoxSet"]
+) {
+	& .detailLogo {
+		display: none;
+	}
+
+	/* The body below the hero has to end up the same colour the scrim fades to or
+	 * the foot of the artwork reads as a hard horizontal seam. Stock paints it
+	 * from `--jf-palette-background-default` via `.noBackdropTransparency`, which
+	 * is the darker paper colour, not the ground. */
+	& .detailPageWrapperContainer {
+		background-color: var(--theme-ground);
+	}
+
+	/* Netflix sets the synopsis in a column about half the page wide and puts the
+	 * cast and genres beside it; a single full-width column stops reading like
+	 * prose and leaves the other half empty either way.
+	 *
+	 * Grid also fixes the order for free. Stock opens the body with the video and
+	 * audio track pickers — the least Netflix thing on the page — and placing the
+	 * two text blocks on row 1 explicitly pushes everything else, pickers
+	 * included, below them without naming any of it. */
+	& .detailSection {
+		display: grid;
+		grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+		gap: 1.7rem 3rem;
+		align-items: start;
+	}
+
+	& .detailSection > * {
+		grid-column: 1 / -1;
+	}
+
+	& .detailSectionContent {
+		grid-row: 1;
+		grid-column: 1;
+	}
+
+	& .itemDetailsGroup {
+		grid-row: 1;
+		grid-column: 2;
+	}
+
+	/* Stock keeps the title on one line and lets the ellipsis eat the rest, which
+	 * is fine at 1em and wrong at 3.6rem — an episode name is "Series - Season -
+	 * Title" and loses its title first. */
+	& .itemName {
+		overflow: visible;
+		color: #fff;
+		font-size: clamp(1.6rem, 4.2vw, 3.6rem);
+		font-weight: 800;
+		letter-spacing: -0.025em;
+		line-height: 1.05;
+		white-space: normal;
+		text-overflow: clip;
+	}
+
+	/* Episode names carry the series and season as well, so they need the room a
+	 * film title does not. */
+	&[data-item-type="Episode"] .itemName {
+		font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+	}
+
+	& .sectionTitle {
+		color: rgba(255, 255, 255, 0.93);
+	}
+
+	& .itemMiscInfo {
+		color: rgba(255, 255, 255, 0.85);
+		font-size: 0.95rem;
+	}
+
+	/* Netflix's primary action is a white slab, not one icon among many. Its CTA
+	 * measures 56px tall at weight 500 with a 4px radius (docs/tokens.md); the
+	 * height here is short of that on purpose, because the measurement comes from
+	 * the marketing page's standalone hero button and this one sits in a row of
+	 * 3rem circles that it would otherwise tower over. */
+	& .mainDetailButtons .btnPlay {
+		min-width: 6.5rem;
+		height: 3.4rem;
+		margin-right: 0.6rem;
+		border-radius: 4px;
+		background-color: #fff;
+		color: #000;
+		font-weight: 500;
+		transition: background-color 0.2s;
+	}
+
+	& .mainDetailButtons .btnPlay:hover {
+		background-color: rgba(255, 255, 255, 0.78);
+	}
+
+	& .mainDetailButtons .detailButton:not(.btnPlay) {
+		width: 3rem;
+		height: 3rem;
+		margin-right: 0.5rem;
+		border: 2px solid rgba(255, 255, 255, 0.5);
+		border-radius: 50%;
+		background-color: rgba(42, 42, 42, 0.6);
+		color: #fff;
+	}
+
+	& .mainDetailButtons .detailButton:not(.btnPlay):hover {
+		border-color: #fff;
+		background-color: rgba(109, 109, 110, 0.7);
+	}
+
+	/* A cap as well as a column, so the line length still holds when the grid
+	 * collapses to one column on a narrow window. */
+	& .detailSectionContent {
+		max-width: 46rem;
+		font-size: 1.05rem;
+		line-height: 1.5;
+	}
+
+	& .tagline {
+		color: rgba(255, 255, 255, 0.9);
+		font-weight: 600;
+	}
+
+	/* Technical controls, demoted to match. */
+	& .trackSelections {
+		opacity: 0.72;
+		transition: opacity 0.2s;
+	}
+
+	& .trackSelections:hover,
+	& .trackSelections:focus-within {
+		opacity: 1;
+	}
+
+	/* Season and episode lists. Netflix rows are flat until you touch them. */
+	& .listItem {
+		border-radius: 4px;
+		transition: background-color 0.15s;
+	}
+
+	& .listItem:hover {
+		background-color: var(--theme-row-hover);
+	}
+}
+
+/* A Netflix title page is one hero: artwork the height of the screen, the title
+ * and the actions sitting on the scrim at its foot. All of it hangs on there
+ * being artwork, and below 1000px there is none — Jellyfin's detail page asks
+ * for the backdrop layer only when `innerWidth >= 1000`, so narrower than that
+ * the element is not in the document at all and the hero would be a 66vh hole.
+ * Hence the gate, and hence that exact number: it is Jellyfin's threshold, not a
+ * chosen one. Underneath it the stacked layout Jellyfin ships is left alone,
+ * including the poster it swaps in for phones — which is why the poster is
+ * hidden in here rather than with the logo above.
+ *
+ * Widths are `>= 1000` here and `<= 999` in the block below so that the two
+ * never both apply at exactly 1000px. */
+@media (min-width: 1000px) {
+	#itemDetailPage:is(
+		[data-item-type="Movie"],
+		[data-item-type="Series"],
+		[data-item-type="Season"],
+		[data-item-type="Episode"],
+		[data-item-type="BoxSet"]
+	) {
+		& #itemBackdrop {
+			position: relative;
+			height: 66vh;
+			min-height: 400px;
+		}
+
+		/* The artwork is painted by a fixed layer behind the page; this element is
+		 * only the window onto it. So the fade has to be drawn on top, in the ground
+		 * colour, rather than masked out of a background that is not here. The
+		 * bottom fifth is fully opaque ground so the window's own edge never shows
+		 * as a seam against the page below it. */
+		& #itemBackdrop::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			background-image:
+				linear-gradient(
+					to top,
+					var(--theme-ground) 0%,
+					var(--theme-ground) 18%,
+					color-mix(in srgb, var(--theme-ground) 45%, transparent) 42%,
+					transparent 78%
+				),
+				linear-gradient(
+					to right,
+					color-mix(in srgb, var(--theme-ground) 70%, transparent) 0%,
+					transparent 45%
+				);
+			pointer-events: none;
+		}
+
+		& .detailImageContainer {
+			display: none;
+		}
+
+		/* Stock gives the ribbon a fixed 7.2em height and pulls it up by exactly
+		 * that much, which works only while it is one short row. Stacked, its
+		 * content outgrows the box and the body runs underneath the buttons.
+		 * Anchoring it to the foot of the hero instead makes the height its own
+		 * business: the body starts where the artwork ends whatever the title
+		 * does. */
+		& .detailPagePrimaryContainer {
+			position: relative;
+		}
+
+		& .detailRibbon {
+			position: absolute;
+			right: 0;
+			bottom: 100%;
+			left: 0;
+			box-sizing: border-box;
+			width: auto;
+			height: auto;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 1.1rem;
+			margin: 0 0 1.4rem;
+			padding-left: 4%;
+			padding-right: 4%;
+			background-color: transparent;
+		}
+
+		& .infoWrapper {
+			width: 100%;
+		}
+
+		/* With the poster column gone, the body has no reason to keep its width. */
+		& .detailPagePrimaryContent {
+			padding-top: 1.4rem;
+			padding-left: 4%;
+			padding-right: 4%;
+		}
+
+		/* Only over artwork: on the stacked layout the title sits on flat ground and
+		 * the shadow would just be grime. */
+		& .itemName {
+			max-width: 60%;
+			text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+		}
+
+		&[data-item-type="Episode"] .itemName {
+			max-width: 72%;
+		}
+
+		& .itemMiscInfo {
+			text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+		}
+	}
+}
+
+/* Two text columns need a window wide enough for both. Below that the row-1
+ * placement is dropped and everything stacks in source order — which puts the
+ * track pickers back on top, but that is the stock order, not a regression. */
+@media (max-width: 999px) {
+	#itemDetailPage:is(
+		[data-item-type="Movie"],
+		[data-item-type="Series"],
+		[data-item-type="Season"],
+		[data-item-type="Episode"],
+		[data-item-type="BoxSet"]
+	) {
+		& .detailSection {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		& .detailSectionContent,
+		& .itemDetailsGroup {
+			grid-row: auto;
+			grid-column: 1 / -1;
+		}
+	}
+}
+
+/* The hero fades into the ground, and in light mode the ground is white, so the
+ * text that sits on it cannot stay white too. */
+html[data-theme="light"]
+#itemDetailPage:is(
+	[data-item-type="Movie"],
+	[data-item-type="Series"],
+	[data-item-type="Season"],
+	[data-item-type="Episode"],
+	[data-item-type="BoxSet"]
+) {
+	& .itemName {
+		color: var(--jf-palette-text-primary);
+		text-shadow: none;
+	}
+
+	& .itemMiscInfo,
+	& .tagline {
+		color: var(--theme-text-muted);
+		text-shadow: none;
+	}
+
+	& .sectionTitle {
+		color: var(--jf-palette-text-primary);
+	}
+
+	& .mainDetailButtons .btnPlay {
+		background-color: #000;
+		color: #fff;
+	}
+
+	& .mainDetailButtons .btnPlay:hover {
+		background-color: rgba(0, 0, 0, 0.78);
+	}
+
+	& .mainDetailButtons .detailButton:not(.btnPlay) {
+		border-color: rgba(0, 0, 0, 0.35);
+		background-color: rgba(0, 0, 0, 0.04);
+		color: var(--jf-palette-text-primary);
+	}
+
+	& .mainDetailButtons .detailButton:not(.btnPlay):hover {
+		border-color: rgba(0, 0, 0, 0.7);
+		background-color: rgba(0, 0, 0, 0.09);
+	}
+}
