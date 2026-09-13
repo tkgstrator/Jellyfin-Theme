@@ -231,8 +231,32 @@ html[data-theme="light"]
 /* --- rows (home) -------------------------------------------------- */
 
 #indexPage {
+	/* A Netflix row is the unit the whole page is built from, and three things make
+	 * it read that way: the tiles are large, they carry no caption, and the rows
+	 * are far enough apart to be separate objects. Jellyfin's defaults are the
+	 * opposite of all three — roughly nine tiles to a row at desktop width, each
+	 * captioned, with about a line of air between rows. */
 	& .verticalSection {
-		margin-bottom: 1.2rem;
+		margin-bottom: 3vw;
+	}
+
+	/* Netflix puts the title inside the artwork. Only the video shapes lose their
+	 * caption: square cards are music, and an Apple Music grid is captioned. */
+	& .card:is(.overflowPortraitCard, .overflowBackdropCard) .cardText {
+		display: none;
+	}
+
+	/* Six to a row rather than nine. The percentage is of the scroller, and
+	 * Jellyfin's own ladder already narrows it further at small widths, so this
+	 * only needs to hold from tablet up. */
+	@media (min-width: 700px) {
+		& .card.overflowPortraitCard {
+			width: 16.6%;
+		}
+
+		& .card.overflowBackdropCard {
+			width: 25%;
+		}
 	}
 
 	& .sectionTitle {
