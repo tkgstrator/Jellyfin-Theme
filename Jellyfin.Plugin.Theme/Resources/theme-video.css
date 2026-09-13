@@ -358,7 +358,7 @@ html[data-theme="light"]
 	/* Netflix's rows are far enough apart to read as separate objects; Jellyfin
 	 * leaves about a line between them. */
 	& .verticalSection {
-		margin-bottom: 3vw;
+		margin-bottom: 1.6vw;
 	}
 
 	& .sectionTitle {
@@ -881,4 +881,35 @@ html[data-theme="light"]
 	.MuiToolbar-root
 	.MuiButtonGroup-contained {
 	display: none;
+}
+
+/* A shelf is wider than the window by design — that is what the scroll buttons
+ * are for — but nothing in the chain from the row to the page clips it, so the
+ * whole document ends up horizontally scrollable. Stock leaks too; wider tiles
+ * just made it obvious.
+ *
+ * `.emby-scroller` is the box the row scrolls inside, so that is where it stops.
+ * The vertical axis has to stay reachable: clipping one axis makes the other
+ * `auto`, and the tiles grow past the row's edge on hover. Jellyfin already
+ * leaves room for that — the container carries `padded-*-focusscale` for exactly
+ * this — so the lift has somewhere to go. */
+:is(
+	#indexPage,
+	#moviesPage,
+	#tvshowsPage,
+	#boxsetsPage,
+	#itemDetailPage:is(
+		[data-item-type="Movie"],
+		[data-item-type="Series"],
+		[data-item-type="Season"],
+		[data-item-type="Episode"],
+		[data-item-type="BoxSet"]
+	)
+) .emby-scroller {
+	overflow-x: hidden;
+	/* Stock's focus-scale padding was sized for a tile that does not grow this
+	 * much; without more room the top of a hovered tile is cut off by the clip
+	 * that was just added. The row spacing below absorbs it. */
+	padding-top: 1.25rem;
+	padding-bottom: 1.25rem;
 }
