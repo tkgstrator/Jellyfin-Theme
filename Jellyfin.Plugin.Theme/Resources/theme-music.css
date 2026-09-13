@@ -56,9 +56,11 @@ html[data-theme="light"] {
 /* Apple Music sets artwork flat on the ground — measured shadow is
  * `rgba(0,0,0,.01) 0 1px 1px`, which is nothing — and the card does not lift on
  * hover either. Raising artwork is the video half's idiom, not this one. */
-.card:is(.squareCard, .overflowSquareCard) .cardScalable {
+.card:is(.squareCard, .overflowSquareCard) .cardScalable,
+.card:is(.squareCard, .overflowSquareCard) .cardPadder {
 	border-radius: 7px;
 	overflow: hidden;
+	box-shadow: none;
 }
 
 /* Jellyfin centres square-card labels with an `!important`, so outranking it
@@ -465,11 +467,23 @@ html[data-theme="light"] {
 	[data-item-type="MusicGenre"],
 	[data-item-type="Playlist"]
 ) {
+	/* 46px, measured off an album page — in pixels because that is what was
+	 * measured, and because Jellyfin's root font-size is 14.88px, so a rem here
+	 * would quietly land 7% short. The row is content-box, so its own vertical
+	 * padding has to go or it adds on top. */
 	& .listItem {
-		min-height: 3.1rem;
+		box-sizing: border-box;
+		min-height: 46px;
 		border-radius: var(--jf-shape-borderRadius);
+		padding-top: 0;
+		padding-bottom: 0;
 		padding-left: 0.5rem;
 		transition: background-color 0.15s;
+	}
+
+	& .listItemBody {
+		padding-top: 0;
+		padding-bottom: 0;
 	}
 
 	& .listItem-border {

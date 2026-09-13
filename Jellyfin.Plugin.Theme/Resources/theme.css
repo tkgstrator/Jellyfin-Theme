@@ -54,8 +54,13 @@
 /* MUI writes its own `[data-theme="dark"] { --jf-* }` block into the head at
  * runtime. Qualifying with the element wins on specificity regardless of which
  * stylesheet the browser saw last. */
+/* The video ground is the default because it is what every page that neither
+ * half claims — the dashboard, settings — ends up painted in. The music half
+ * overrides it below. Keeping the palette variable and the ground in step
+ * matters because MUI's own surfaces read the variable while the page is
+ * painted from the ground. */
 html[data-theme="dark"] {
-	--jf-palette-background-default: var(--theme-applemusic-bg);
+	--jf-palette-background-default: var(--theme-netflix-bg);
 	--jf-palette-background-paper: #181818;
 	--theme-hairline: rgba(255, 255, 255, 0.1);
 	--theme-text-muted: rgba(255, 255, 255, 0.55);
@@ -148,6 +153,14 @@ html[data-theme="light"] {
 			[data-item-type="Playlist"]
 		)
 ) {
+	/* Apple Music's dark ground is #1f1f1f, a shade lighter than Netflix's. It goes
+	 * on the palette variable rather than only on the ground, so MUI's own
+	 * surfaces move with the page. Light needs no override: both halves sit on
+	 * the same white there. */
+	&[data-theme="dark"] {
+		--jf-palette-background-default: var(--theme-applemusic-bg);
+	}
+
 	--theme-ground: var(--jf-palette-background-default);
 	--jf-palette-primary-main: var(--theme-applemusic-red);
 	--jf-palette-secondary-main: var(--theme-applemusic-red);
