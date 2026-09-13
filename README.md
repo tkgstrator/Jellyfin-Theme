@@ -59,6 +59,8 @@ dotnet test
 cd tools/shots && bun dev        # スクリーンショット比較ビューア :17655
 ```
 
+ビューアの読み先は `SHOTS_DIR`、ポートは `PORT` で変えられます。
+
 スタイルシートは `Resources/theme.css`（共通）から `theme-video.css`（Netflix 側）と
 `theme-music.css`（Apple Music 側）を `@import` しています。
 
