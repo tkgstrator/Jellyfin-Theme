@@ -5,9 +5,14 @@ const SHOTS_DIR = process.env.SHOTS_DIR ?? "/home/vscode/pw/out";
 const PORT = Number(process.env.PORT ?? 17655);
 const ROOT = import.meta.dir;
 
+// Longest first, so `iphone-land` is recognised before anything that merely
+// starts the same way.
+const DEVICES = ["iphone-land", "iphone", "ipad", "pc"];
+
 type Shot = {
 	tag: string;
 	page: string;
+	device: string;
 	file: string;
 	mtime: number;
 	w: number;
@@ -22,22 +27,31 @@ async function pngSize(path: string): Promise<{ w: number; h: number }> {
 		: { w: head.getUint32(16), h: head.getUint32(20) };
 }
 
-// Filenames are `<tag>-<page>.png`; the page may itself carry a `-hover` suffix,
-// so everything after the first hyphen is the page.
+// Filenames are `<tag>-<page>-<device>.png`. The device is matched off the end
+// against the known list rather than split on a hyphen, because `iphone-land`
+// carries one itself; whatever is left splits into tag and page at the first
+// hyphen, which leaves room for a page like `album-hover`.
+function parse(name: string): Omit<Shot, "file" | "mtime" | "w" | "h"> | null {
+	const device = DEVICES.find((d) => name.endsWith(`-${d}`));
+	if (!device) return null;
+	const rest = name.slice(0, -(device.length + 1));
+	const split = rest.indexOf("-");
+	if (split <= 0 || split === rest.length - 1) return null;
+	return { tag: rest.slice(0, split), page: rest.slice(split + 1), device };
+}
+
 async function scan(): Promise<Shot[]> {
 	const entries = await readdir(SHOTS_DIR).catch(() => [] as string[]);
 	const shots: Shot[] = [];
 	for (const file of entries) {
 		if (!file.endsWith(".png")) continue;
-		const name = file.slice(0, -4);
-		const split = name.indexOf("-");
-		if (split <= 0 || split === name.length - 1) continue;
+		const parsed = parse(file.slice(0, -4));
+		if (!parsed) continue;
 		const path = join(SHOTS_DIR, file);
 		const info = await stat(path).catch(() => null);
 		if (!info) continue;
 		shots.push({
-			tag: name.slice(0, split),
-			page: name.slice(split + 1),
+			...parsed,
 			file,
 			mtime: info.mtimeMs,
 			...(await pngSize(path)),

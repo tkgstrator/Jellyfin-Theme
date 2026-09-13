@@ -1,321 +1,616 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>shots</title>
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg: #0b0b0d;
-        --panel: #141418;
-        --line: #26262c;
-        --fg: #e6e6ea;
-        --dim: #8b8b95;
-        --accent: #4c8dff;
-      }
-      * { box-sizing: border-box; }
-      [hidden] { display: none !important; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--fg);
-        font: 13px/1.4 ui-sans-serif, system-ui, sans-serif;
-        height: 100vh;
-        display: flex;
-        flex-direction: column;
-      }
-      header {
-        border-bottom: 1px solid var(--line);
-        background: var(--panel);
-        padding: 8px 12px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        align-items: center;
-      }
-      .group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-      .label { color: var(--dim); text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
-      button, select {
-        background: #1d1d23;
-        color: var(--fg);
-        border: 1px solid var(--line);
-        border-radius: 5px;
-        padding: 4px 10px;
-        font: inherit;
-        cursor: pointer;
-      }
-      button:hover, select:hover { border-color: #3a3a44; }
-      button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-      main { flex: 1; min-height: 0; overflow: hidden; }
-      .row { height: 100%; display: flex; gap: 10px; overflow-x: auto; padding: 10px; align-items: flex-start; }
-      /* Default: every tag fits on screen at once; JS picks the column count. */
-      .row.fit {
-        display: grid;
-        grid-template-columns: repeat(var(--cols, 1), var(--shot-w, 1fr));
-        align-content: start;
-        justify-content: center;
-        overflow: auto;
-      }
-      .row.fit figure { height: auto; min-width: 0; }
-      .row.fit img { width: 100%; height: auto; }
-      figure { margin: 0; display: flex; flex-direction: column; gap: 6px; height: 100%; }
-      figcaption { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
-      figcaption b { font-size: 13px; }
-      figcaption span { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .row img {
-        min-height: 0;
-        height: 100%;
-        width: auto;
-        display: block;
-        border: 1px solid var(--line);
-        border-radius: 4px;
-        cursor: zoom-in;
-        background: #000;
-      }
-      .compare { height: 100%; display: flex; flex-direction: column; padding: 10px; gap: 8px; }
-      .wipe {
-        position: relative;
-        flex: 1;
-        min-height: 0;
-        overflow: hidden;
-        border: 1px solid var(--line);
-        border-radius: 4px;
-        background: #000;
-        cursor: ew-resize;
-      }
-      .wipe img {
-        position: absolute;
-        inset: 0;
-        margin: auto;
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
-      }
-      .wipe img.top { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
-      .divider {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: var(--x);
-        width: 2px;
-        background: var(--accent);
-        pointer-events: none;
-      }
-      .sbs { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-      .sbs figure { height: 100%; min-height: 0; }
-      .sbs img {
-        min-height: 0;
-        flex: 1;
-        width: 100%;
-        object-fit: contain;
-        object-position: top left;
-        border: 1px solid var(--line);
-        border-radius: 4px;
-        cursor: zoom-in;
-        background: #000;
-      }
-      .empty { color: var(--dim); padding: 24px; }
-    </style>
-  </head>
-  <body>
-    <header>
-      <div class="group"><span class="label">Page</span><span id="pages"></span></div>
-      <div class="group">
-        <span class="label">Mode</span>
-        <button id="mode-all" aria-pressed="true">All tags</button>
-        <button id="mode-two" aria-pressed="false">Two-up</button>
-      </div>
-      <div class="group" id="fit-controls">
-        <span class="label">Size</span>
-        <button id="fit-all" aria-pressed="true">Fit all</button>
-        <button id="fit-height" aria-pressed="false">Fit height</button>
-      </div>
-      <div class="group" id="two-controls" hidden>
-        <select id="tag-a"></select>
-        <select id="tag-b"></select>
-        <button id="wipe-toggle" aria-pressed="true">Wipe</button>
-      </div>
-      <div class="group" style="margin-left:auto">
-        <button id="reload">Reload</button>
-        <span class="label" id="status"></span>
-      </div>
-    </header>
-    <main id="view"></main>
+<html lang="en" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>shots</title>
+		<style>
+			:root {
+				color-scheme: dark;
+				--bg: #101013;
+				--panel: #17171b;
+				--line: #2a2a31;
+				--fg: #e8e8ec;
+				--muted: #8b8b96;
+				--accent: #e50914;
+			}
 
-    <script type="module">
-      const $ = (id) => document.getElementById(id);
-      let shots = [];
-      let page = null;
-      let mode = "all";
-      let fit = "all";
-      let wipe = true;
-      let grid = null;
+			* {
+				box-sizing: border-box;
+			}
 
-      const fmt = (ms) => new Date(ms).toLocaleString([], { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-      const pagesOf = () => [...new Set(shots.map((s) => s.page))].sort();
-      const tagsOf = (p) => shots.filter((s) => s.page === p).sort((a, b) => a.mtime - b.mtime);
+			[hidden] {
+				display: none !important;
+			}
 
-      async function load() {
-        const res = await fetch("/api/shots");
-        const data = await res.json();
-        shots = data.shots;
-        const pages = pagesOf();
-        if (!pages.includes(page)) page = pages[0] ?? null;
-        $("status").textContent = `${shots.length} shots — ${data.dir}`;
-        renderPages(pages);
-        render();
-      }
+			body {
+				margin: 0;
+				height: 100vh;
+				display: flex;
+				background: var(--bg);
+				color: var(--fg);
+				font:
+					13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+					"Noto Sans JP", sans-serif;
+			}
 
-      function renderPages(pages) {
-        $("pages").replaceChildren(
-          ...pages.map((p) => {
-            const b = document.createElement("button");
-            b.textContent = p;
-            b.setAttribute("aria-pressed", String(p === page));
-            b.onclick = () => { page = p; renderPages(pagesOf()); render(); };
-            return b;
-          }),
-        );
-      }
+			/* ---------------- sidebar: pages ---------------- */
 
-      function figure(shot, cls) {
-        const fig = document.createElement("figure");
-        if (cls) fig.className = cls;
-        const cap = document.createElement("figcaption");
-        const b = document.createElement("b");
-        b.textContent = shot.tag;
-        const t = document.createElement("span");
-        t.textContent = fmt(shot.mtime);
-        cap.append(b, t);
-        const img = new Image();
-        img.src = `/img/${shot.file}`;
-        img.alt = shot.file;
-        img.onclick = () => window.open(img.src, "_blank");
-        fig.append(cap, img);
-        return fig;
-      }
+			.sidebar {
+				width: 168px;
+				flex: none;
+				display: flex;
+				flex-direction: column;
+				background: var(--panel);
+				border-right: 1px solid var(--line);
+			}
 
-      function render() {
-        const view = $("view");
-        const list = page ? tagsOf(page) : [];
-        $("two-controls").hidden = mode !== "two";
-        $("fit-controls").hidden = mode !== "all";
-        grid = null;
-        if (!list.length) {
-          view.replaceChildren(Object.assign(document.createElement("div"), { className: "empty", textContent: "No screenshots found." }));
-          return;
-        }
-        if (mode === "all") return renderAll(view, list);
-        syncSelects(list);
-        renderTwo(view, list);
-      }
+			.brand {
+				padding: 12px 14px;
+				font-weight: 600;
+				letter-spacing: 0.04em;
+				border-bottom: 1px solid var(--line);
+			}
 
-      function renderAll(view, list) {
-        const row = document.createElement("div");
-        row.className = fit === "all" ? "row fit" : "row";
-        row.append(...list.map((s) => figure(s)));
-        view.replaceChildren(row);
-        grid = fit === "all" ? { row, list } : null;
-        if (grid) layout();
-      }
+			.brand span {
+				display: block;
+				font-weight: 400;
+				font-size: 11px;
+				color: var(--muted);
+				margin-top: 2px;
+				overflow-wrap: anywhere;
+			}
 
-      // Pick the column count that renders the shots as large as possible
-      // while keeping every one of them inside the viewport.
-      function layout() {
-        const { row, list } = grid;
-        const gap = 10;
-        const capH = 30;
-        const aspect = (list[0].w || 1440) / (list[0].h || 900);
-        const boxW = row.clientWidth - 20;
-        const boxH = row.clientHeight - 20;
-        let best = { cols: 1, w: 0 };
-        for (let cols = 1; cols <= list.length; cols++) {
-          const rows = Math.ceil(list.length / cols);
-          const byWidth = (boxW - gap * (cols - 1)) / cols;
-          const byHeight = ((boxH - gap * (rows - 1)) / rows - capH) * aspect;
-          const w = Math.min(byWidth, byHeight);
-          if (w > best.w) best = { cols, w };
-        }
-        row.style.setProperty("--cols", best.cols);
-        row.style.setProperty("--shot-w", `${Math.floor(best.w)}px`);
-      }
+			.pages {
+				flex: 1;
+				overflow-y: auto;
+				padding: 6px 0;
+			}
 
-      function syncSelects(list) {
-        for (const [id, fallback] of [["tag-a", 0], ["tag-b", list.length - 1]]) {
-          const sel = $(id);
-          const prev = sel.value;
-          sel.replaceChildren(...list.map((s) => new Option(s.tag, s.tag)));
-          sel.value = list.some((s) => s.tag === prev) ? prev : list[fallback].tag;
-        }
-      }
+			.pages button {
+				display: block;
+				width: 100%;
+				text-align: left;
+				padding: 8px 14px;
+				border: 0;
+				border-left: 3px solid transparent;
+				background: none;
+				color: var(--fg);
+				font: inherit;
+				cursor: pointer;
+			}
 
-      function renderTwo(view, list) {
-        const a = list.find((s) => s.tag === $("tag-a").value);
-        const b = list.find((s) => s.tag === $("tag-b").value);
-        const wrap = document.createElement("div");
-        wrap.className = "compare";
-        if (!wipe) {
-          const sbs = document.createElement("div");
-          sbs.className = "sbs";
-          sbs.append(figure(a), figure(b));
-          wrap.append(sbs);
-          view.replaceChildren(wrap);
-          return;
-        }
-        const cap = document.createElement("figcaption");
-        cap.innerHTML = `<b>${a.tag}</b><span>${fmt(a.mtime)}</span><span>◀ wipe ▶</span><b>${b.tag}</b><span>${fmt(b.mtime)}</span>`;
-        const box = document.createElement("div");
-        box.className = "wipe";
-        box.style.setProperty("--x", "50%");
-        const back = new Image();
-        back.src = `/img/${b.file}`;
-        const top = new Image();
-        top.src = `/img/${a.file}`;
-        top.className = "top";
-        const div = document.createElement("div");
-        div.className = "divider";
-        box.append(back, top, div);
-        const move = (e) => {
-          const r = box.getBoundingClientRect();
-          const pct = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100));
-          box.style.setProperty("--x", `${pct}%`);
-        };
-        box.onpointerdown = (e) => { box.setPointerCapture(e.pointerId); move(e); };
-        box.onpointermove = (e) => { if (box.hasPointerCapture(e.pointerId)) move(e); };
-        box.ondblclick = () => window.open(top.src, "_blank");
-        wrap.append(cap, box);
-        view.replaceChildren(wrap);
-      }
+			.pages button:hover {
+				background: #ffffff0d;
+			}
 
-      $("mode-all").onclick = () => setMode("all");
-      $("mode-two").onclick = () => setMode("two");
-      function setMode(m) {
-        mode = m;
-        $("mode-all").setAttribute("aria-pressed", String(m === "all"));
-        $("mode-two").setAttribute("aria-pressed", String(m === "two"));
-        render();
-      }
-      for (const f of ["all", "height"]) {
-        $(`fit-${f}`).onclick = () => {
-          fit = f;
-          $("fit-all").setAttribute("aria-pressed", String(fit === "all"));
-          $("fit-height").setAttribute("aria-pressed", String(fit === "height"));
-          render();
-        };
-      }
-      $("wipe-toggle").onclick = () => {
-        wipe = !wipe;
-        $("wipe-toggle").setAttribute("aria-pressed", String(wipe));
-        render();
-      };
-      $("tag-a").onchange = render;
-      $("tag-b").onchange = render;
-      $("reload").onclick = load;
-      addEventListener("keydown", (e) => { if (e.key === "r") load(); });
-      addEventListener("resize", () => { if (grid) layout(); });
+			.pages button[aria-current="true"] {
+				border-left-color: var(--accent);
+				background: #ffffff14;
+				font-weight: 600;
+			}
 
-      load();
-    </script>
-  </body>
+			.pages button:disabled {
+				color: #55555e;
+				cursor: default;
+			}
+
+			.pages button:disabled:hover {
+				background: none;
+			}
+
+			/* ---------------- top bar ---------------- */
+
+			main {
+				flex: 1;
+				min-width: 0;
+				display: flex;
+				flex-direction: column;
+			}
+
+			.bar {
+				flex: none;
+				display: flex;
+				align-items: center;
+				gap: 16px;
+				flex-wrap: wrap;
+				padding: 8px 12px;
+				background: var(--panel);
+				border-bottom: 1px solid var(--line);
+			}
+
+			.group {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+			}
+
+			.group > b {
+				font-weight: 500;
+				font-size: 11px;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				color: var(--muted);
+			}
+
+			.seg {
+				display: flex;
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				overflow: hidden;
+			}
+
+			.seg button {
+				padding: 5px 12px;
+				border: 0;
+				background: none;
+				color: var(--fg);
+				font: inherit;
+				cursor: pointer;
+			}
+
+			.seg button + button {
+				border-left: 1px solid var(--line);
+			}
+
+			.seg button:hover {
+				background: #ffffff0d;
+			}
+
+			.seg button[aria-pressed="true"] {
+				background: var(--accent);
+				color: #fff;
+			}
+
+			select,
+			.bar .plain {
+				padding: 4px 8px;
+				border: 1px solid var(--line);
+				border-radius: 6px;
+				background: #1f1f25;
+				color: var(--fg);
+				font: inherit;
+				cursor: pointer;
+			}
+
+			.spacer {
+				flex: 1;
+			}
+
+			/* ---------------- stage ---------------- */
+
+			.stage {
+				flex: 1;
+				min-height: 0;
+				padding: 10px;
+				display: flex;
+				gap: 10px;
+				justify-content: center;
+				align-items: center;
+			}
+
+			/* At 1:1 the shots are wider than the stage on purpose. */
+			.stage.native {
+				overflow: auto;
+				justify-content: flex-start;
+				align-items: flex-start;
+			}
+
+			figure {
+				margin: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+			}
+
+			figcaption {
+				display: flex;
+				justify-content: space-between;
+				gap: 10px;
+				font-size: 11px;
+				color: var(--muted);
+			}
+
+			figcaption b {
+				color: var(--fg);
+				font-weight: 600;
+			}
+
+			.shot {
+				position: relative;
+				background: #000;
+				border: 1px solid var(--line);
+				border-radius: 4px;
+				overflow: hidden;
+			}
+
+			.shot img {
+				display: block;
+				width: 100%;
+				height: 100%;
+				object-fit: contain;
+				cursor: zoom-in;
+				/* Without this the browser's own image drag swallows the pointer
+				 * stream the moment a wipe drag leaves the handle. */
+				-webkit-user-drag: none;
+				user-select: none;
+			}
+
+			/* The wipe pane stacks both shots and reveals the top one up to --x. */
+			.shot .over {
+				position: absolute;
+				inset: 0;
+				clip-path: inset(0 calc(100% - var(--x, 50%)) 0 0);
+			}
+
+			.handle {
+				position: absolute;
+				top: 0;
+				bottom: 0;
+				left: var(--x, 50%);
+				width: 2px;
+				margin-left: -1px;
+				background: var(--accent);
+				cursor: ew-resize;
+			}
+
+			.handle::after {
+				content: "";
+				position: absolute;
+				top: 50%;
+				left: 50%;
+				width: 26px;
+				height: 26px;
+				margin: -13px 0 0 -13px;
+				border: 2px solid var(--accent);
+				border-radius: 50%;
+				background: #000c;
+			}
+
+			.wipe-tag {
+				position: absolute;
+				top: 8px;
+				padding: 2px 8px;
+				border-radius: 4px;
+				background: #000a;
+				font-size: 11px;
+				pointer-events: none;
+			}
+
+			.missing {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				height: 100%;
+				color: var(--muted);
+				font-size: 12px;
+			}
+
+			.note {
+				margin: auto;
+				color: var(--muted);
+			}
+		</style>
+	</head>
+	<body>
+		<aside class="sidebar">
+			<div class="brand">shots<span id="dir"></span></div>
+			<nav class="pages" id="pages"></nav>
+		</aside>
+
+		<main>
+			<div class="bar">
+				<div class="group">
+					<b>Device</b>
+					<div class="seg" id="devices"></div>
+				</div>
+				<div class="group" id="orientGroup">
+					<b>Orientation</b>
+					<div class="seg" id="orient"></div>
+				</div>
+				<div class="group">
+					<b>View</b>
+					<div class="seg" id="modes"></div>
+				</div>
+				<div class="group">
+					<b>Scale</b>
+					<div class="seg" id="scales"></div>
+				</div>
+				<div class="group">
+					<b>Compare</b>
+					<select id="left"></select>
+					<span style="color: var(--muted)">vs</span>
+					<select id="right"></select>
+				</div>
+				<div class="spacer"></div>
+				<button class="plain" id="reload">Reload</button>
+			</div>
+			<div class="stage" id="stage"></div>
+		</main>
+
+		<script type="module">
+			const PAGES = [
+				"home",
+				"movies",
+				"shows",
+				"music",
+				"movie",
+				"series",
+				"album",
+				"artist",
+			];
+			// `iphone-land` is a separate file, shown as an orientation of iPhone.
+			const DEVICES = [
+				{ id: "iphone", label: "iPhone" },
+				{ id: "ipad", label: "iPad" },
+				{ id: "pc", label: "PC" },
+			];
+			const ORIENT = [
+				{ id: "iphone", label: "Portrait" },
+				{ id: "iphone-land", label: "Landscape" },
+			];
+			const MODES = [
+				{ id: "side", label: "Side by side" },
+				{ id: "wipe", label: "Wipe" },
+			];
+			// Every shot is taken at 2x device pixel ratio, so half of its pixel
+			// width is the size the page actually had on the device.
+			const SCALES = [
+				{ id: "fit", label: "Fit" },
+				{ id: "native", label: "1:1" },
+			];
+
+			let shots = [];
+			let page = PAGES[0];
+			let device = "pc";
+			let orient = "iphone";
+			let mode = "side";
+			let scale = "fit";
+			let left = "original";
+			let right = "themed";
+			let wipeAt = 50;
+
+			const el = (id) => document.getElementById(id);
+			const fileOf = (tag) =>
+				shots.find(
+					(s) => s.tag === tag && s.page === page && s.device === deviceKey(),
+				);
+			const deviceKey = () => (device === "iphone" ? orient : device);
+			const stamp = (ms) =>
+				new Date(ms).toLocaleString([], {
+					month: "2-digit",
+					day: "2-digit",
+					hour: "2-digit",
+					minute: "2-digit",
+				});
+
+			function segment(node, items, current, onPick) {
+				node.replaceChildren(
+					...items.map((item) => {
+						const b = document.createElement("button");
+						b.textContent = item.label;
+						b.setAttribute("aria-pressed", String(item.id === current));
+						b.onclick = () => onPick(item.id);
+						return b;
+					}),
+				);
+			}
+
+			function tagOptions(node, current, onPick) {
+				const tags = [...new Set(shots.map((s) => s.tag))].sort();
+				node.replaceChildren(
+					...tags.map((tag) => {
+						const o = document.createElement("option");
+						o.value = tag;
+						o.textContent = tag;
+						o.selected = tag === current;
+						return o;
+					}),
+				);
+				node.onchange = () => onPick(node.value);
+			}
+
+			function renderChrome() {
+				el("pages").replaceChildren(
+					...PAGES.map((name) => {
+						const b = document.createElement("button");
+						b.textContent = name;
+						b.disabled = !shots.some((s) => s.page === name);
+						b.setAttribute("aria-current", String(name === page));
+						b.onclick = () => {
+							page = name;
+							render();
+						};
+						return b;
+					}),
+				);
+				segment(el("devices"), DEVICES, device, (id) => {
+					device = id;
+					render();
+				});
+				segment(el("orient"), ORIENT, orient, (id) => {
+					orient = id;
+					render();
+				});
+				segment(el("modes"), MODES, mode, (id) => {
+					mode = id;
+					render();
+				});
+				segment(el("scales"), SCALES, scale, (id) => {
+					scale = id;
+					render();
+				});
+				el("orientGroup").hidden = device !== "iphone";
+				tagOptions(el("left"), left, (v) => {
+					left = v;
+					render();
+				});
+				tagOptions(el("right"), right, (v) => {
+					right = v;
+					render();
+				});
+			}
+
+			// Size the shot box from the image's own aspect so the caption sits
+			// directly under the picture instead of under a letterboxed slab.
+			function box(shot, availW, availH) {
+				const aspect = (shot?.w || 1600) / (shot?.h || 900);
+				const w =
+					scale === "native" && shot
+						? shot.w / 2
+						: Math.min(availW, availH * aspect);
+				return { w: Math.floor(w), h: Math.floor(w / aspect) };
+			}
+
+			function caption(title, detail) {
+				const cap = document.createElement("figcaption");
+				const name = document.createElement("b");
+				name.textContent = title;
+				const meta = document.createElement("span");
+				meta.textContent = detail;
+				cap.append(name, meta);
+				return cap;
+			}
+
+			function picture(tag, shot, size) {
+				const fig = document.createElement("figure");
+				const shell = document.createElement("div");
+				shell.className = "shot";
+				shell.style.width = `${size.w}px`;
+				shell.style.height = `${size.h}px`;
+				fig.style.width = `${size.w}px`;
+
+				if (shot) {
+					const img = document.createElement("img");
+					img.src = `/img/${encodeURIComponent(shot.file)}`;
+					img.onclick = () => window.open(img.src, "_blank");
+					shell.append(img);
+					fig.append(
+						shell,
+						caption(shot.tag, `${shot.w}x${shot.h} · ${stamp(shot.mtime)}`),
+					);
+					return fig;
+				}
+
+				const none = document.createElement("div");
+				none.className = "missing";
+				none.textContent = "not shot yet";
+				shell.append(none);
+				fig.append(shell, caption(tag, "not shot yet"));
+				return fig;
+			}
+
+			function renderSide(stage) {
+				const availW = (stage.clientWidth - 30) / 2;
+				const availH = stage.clientHeight - 44;
+				const shot = fileOf(left) ?? fileOf(right);
+				const size = box(shot, availW, availH);
+				stage.replaceChildren(
+					picture(left, fileOf(left), size),
+					picture(right, fileOf(right), size),
+				);
+			}
+
+			function renderWipe(stage) {
+				const a = fileOf(left);
+				const b = fileOf(right);
+				if (!a || !b) return renderSide(stage);
+
+				const size = box(a, stage.clientWidth - 20, stage.clientHeight - 44);
+				const fig = document.createElement("figure");
+				fig.style.width = `${size.w}px`;
+				const shell = document.createElement("div");
+				shell.className = "shot";
+				shell.style.width = `${size.w}px`;
+				shell.style.height = `${size.h}px`;
+				shell.style.setProperty("--x", `${wipeAt}%`);
+
+				const under = document.createElement("img");
+				under.src = `/img/${encodeURIComponent(b.file)}`;
+				const over = document.createElement("div");
+				over.className = "over";
+				const top = document.createElement("img");
+				top.src = `/img/${encodeURIComponent(a.file)}`;
+				over.append(top);
+
+				const handle = document.createElement("div");
+				handle.className = "handle";
+				const tagA = document.createElement("span");
+				tagA.className = "wipe-tag";
+				tagA.style.left = "8px";
+				tagA.textContent = a.tag;
+				const tagB = document.createElement("span");
+				tagB.className = "wipe-tag";
+				tagB.style.right = "8px";
+				tagB.textContent = b.tag;
+
+				const move = (event) => {
+					const rect = shell.getBoundingClientRect();
+					wipeAt = Math.min(
+						100,
+						Math.max(0, ((event.clientX - rect.left) / rect.width) * 100),
+					);
+					shell.style.setProperty("--x", `${wipeAt}%`);
+				};
+				shell.onpointerdown = (event) => {
+					shell.setPointerCapture(event.pointerId);
+					move(event);
+				};
+				shell.onpointermove = (event) => {
+					if (shell.hasPointerCapture(event.pointerId)) move(event);
+				};
+				shell.ondblclick = () =>
+					window.open(
+						`/img/${encodeURIComponent(wipeAt < 50 ? b.file : a.file)}`,
+						"_blank",
+					);
+
+				shell.append(under, over, tagA, tagB, handle);
+				fig.append(
+					shell,
+					caption(
+						`${a.tag} / ${b.tag}`,
+						`${a.w}x${a.h} · drag to wipe, double-click for full size`,
+					),
+				);
+				stage.replaceChildren(fig);
+			}
+
+			function render() {
+				renderChrome();
+				const stage = el("stage");
+				if (!shots.length) {
+					stage.replaceChildren();
+					const note = document.createElement("div");
+					note.className = "note";
+					note.textContent = "no screenshots found";
+					stage.append(note);
+					return;
+				}
+				stage.classList.toggle("native", scale === "native");
+				if (mode === "wipe") renderWipe(stage);
+				else renderSide(stage);
+			}
+
+			async function load() {
+				const data = await fetch("/api/shots").then((r) => r.json());
+				shots = data.shots;
+				el("dir").textContent = data.dir;
+				const tags = new Set(shots.map((s) => s.tag));
+				if (!tags.has(left)) left = [...tags][0] ?? left;
+				if (!tags.has(right)) right = [...tags][1] ?? [...tags][0] ?? right;
+				if (!shots.some((s) => s.page === page)) {
+					page = PAGES.find((p) => shots.some((s) => s.page === p)) ?? page;
+				}
+				render();
+			}
+
+			el("reload").onclick = load;
+			addEventListener("resize", () => shots.length && render());
+			addEventListener("keydown", (event) => {
+				if (event.key === "r" && !event.metaKey && !event.ctrlKey) load();
+			});
+			load();
+		</script>
+	</body>
 </html>
