@@ -58,6 +58,10 @@
  * nearly flush, so the lift on hover has something to push against. The tile
  * pitch is fixed by the card, so narrowing the gutter widens the artwork.
  *
+ * Measured off Netflix's own browse page: about 10px between tiles at 1376 CSS
+ * px. Below that the tiles stop reading as separate things — 0.45em landed at
+ * 6.7px and four shows looked like one strip.
+ *
  * The gutter comes from `[dir] .itemsContainer > .card > .cardBox`, so the
  * container and the direction attribute have to be named here too or the shorter
  * selector wins. The bottom margin is `!important` in the shipped sheet and is
@@ -73,7 +77,7 @@
 	)
 	> .cardBox {
 	margin-top: 0.3em;
-	margin-right: 0.45em;
+	margin-right: 0.7em;
 	margin-left: 0;
 }
 
@@ -255,12 +259,15 @@ html[data-theme="light"]
 		[data-item-type="BoxSet"]
 	)
 ) {
-	/* Netflix puts the title inside the artwork. Only the video shapes lose their
-	 * caption: square cards are music, and an Apple Music grid is captioned. */
+	/* Netflix drops the caption because its own artwork always carries the title.
+	 * Jellyfin's Thumb often does not — three of the four shows here are an
+	 * unlabelled still — so the caption only goes where the row supplies the
+	 * context instead: the shelves, which you flick through. A library grid is
+	 * where you go to find one thing by name, and it keeps its titles and its
+	 * episode counts. */
 	&
-		.card:is(.portraitCard, .overflowPortraitCard, .overflowBackdropCard):not(
-			.personCard
-		)
+		.scrollSlider
+		> .card:is(.overflowPortraitCard, .overflowBackdropCard):not(.personCard)
 		.cardText {
 		display: none;
 	}
