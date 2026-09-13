@@ -102,6 +102,18 @@ html[data-theme="light"] {
 	--theme-ground: var(--theme-netflix-bg);
 }
 
+/* Everything that is not an admin screen gets the video accent, whether or not
+ * this file knows the page by name. Several of Jellyfin's preference screens
+ * carry no id at all, so listing pages one by one left them on the stock blue
+ * while the chrome around them was red.
+ *
+ * The exception is the dashboard, which marks itself `.type-interior`. Its
+ * primary action would otherwise be the same red as Restart and Shutdown. */
+:root:not(:has([data-role="page"].type-interior:not(.hide))) {
+	--jf-palette-primary-main: var(--theme-netflix-red);
+	--jf-palette-secondary-main: var(--theme-netflix-red);
+}
+
 html[data-theme="light"] {
 	--theme-ground: var(--jf-palette-background-default);
 }
@@ -115,6 +127,8 @@ html[data-theme="light"] {
 	#liveTvPage:not(.hide),
 	#indexPage:not(.hide),
 	#searchPage:not(.hide),
+	#loginPage:not(.hide),
+	#videoOsdPage:not(.hide),
 	#itemDetailPage:not(.hide)[data-item-type="MusicVideo"],
 	#itemDetailPage:not(.hide):is(
 			[data-item-type="Movie"],
@@ -218,4 +232,170 @@ html:root,
 	font-family: var(--theme-font-video);
 	font-size: 1.5rem;
 	font-weight: 500;
+}
+
+/* --- the header ---------------------------------------------------- *
+ *
+ * Neither product puts an icon beside a nav item: they are words, at a size you
+ * can read, with room around them. Jellyfin ships a 48px bar of 13px labels each
+ * carrying a small piece of clip art.
+ *
+ * The icons are also where Jellyfin marks the current page — it tints that one
+ * with the accent — so dropping them means taking that job over. The page ids
+ * are stable and so are the nav hrefs, which is enough to say which link is the
+ * one you are looking at. */
+.MuiAppBar-root {
+	& .MuiToolbar-root {
+		min-height: 4.25rem;
+	}
+
+	/* Only the nav links; the first button is the server name and its icon is the
+	 * Jellyfin mark, which stays. */
+	& a.MuiButton-sizeMedium .MuiButton-startIcon {
+		display: none;
+	}
+
+	& a.MuiButton-sizeMedium {
+		padding: 0.4rem 0.9rem;
+		color: color-mix(in srgb, var(--jf-palette-text-primary) 72%, transparent);
+		font-size: 0.95rem;
+		font-weight: 400;
+	}
+
+	& a.MuiButton-sizeMedium:hover {
+		color: var(--jf-palette-text-primary);
+	}
+
+	/* The server name is the wordmark slot. */
+	& a.MuiButton-sizeLarge {
+		color: var(--jf-palette-primary-main);
+		font-size: 1.05rem;
+		font-weight: 700;
+		letter-spacing: 0.01em;
+	}
+
+	/* The avatar was the last piece of Jellyfin blue left in the chrome, and it sat
+	 * in the corner of every page including the ones this theme had already
+	 * repainted. */
+	& .MuiAvatar-root {
+		background-color: var(--jf-palette-primary-main);
+		color: #fff;
+	}
+}
+
+:root:has(#moviesPage:not(.hide)) .MuiAppBar-root a[href^="#/movies"],
+:root:has(#tvshowsPage:not(.hide)) .MuiAppBar-root a[href^="#/tv"],
+:root:has(#musicPage:not(.hide)) .MuiAppBar-root a[href^="#/music"] {
+	color: var(--jf-palette-text-primary);
+	font-weight: 600;
+}
+
+/* --- the drawer ---------------------------------------------------- *
+ *
+ * The ground already reaches it. What is left is the same thing the header
+ * needed: the rows are cramped, and the icons carry as much weight as the words
+ * beside them. */
+.mainDrawer {
+	border-right: 1px solid var(--theme-hairline);
+
+	& .navMenuOption {
+		padding-top: 0.7rem;
+		padding-bottom: 0.7rem;
+		color: color-mix(in srgb, var(--jf-palette-text-primary) 75%, transparent);
+	}
+
+	& .navMenuOption:hover {
+		background-color: var(--theme-row-hover);
+		color: var(--jf-palette-text-primary);
+	}
+
+	& .navMenuOptionIcon {
+		color: var(--theme-text-muted);
+	}
+
+	& .navMenuOptionText {
+		font-size: 0.95rem;
+	}
+
+	/* Section labels are signposts, not headings. */
+	& .sidebarHeader {
+		color: var(--theme-text-muted);
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+}
+
+/* --- sign in ------------------------------------------------------- *
+ *
+ * The front door, and the one screen that was still entirely Jellyfin blue: blue
+ * focus rings, a blue primary button, blue labels. It is listed with the video
+ * pages above, so the accent it inherits is already the right red; the rest is
+ * making the form look like it belongs to the same product. */
+#loginPage {
+	/* Stock lets the form run the width of the page, so at desktop width the
+	 * fields are 800px of empty box. A sign-in form is a column. */
+	& :is(.manualLoginForm, .readOnlyContent) {
+		box-sizing: border-box;
+		max-width: 28rem;
+	}
+
+	& .sectionTitle {
+		color: var(--jf-palette-text-primary);
+		font-size: 2rem;
+		font-weight: 700;
+	}
+
+	& .inputLabel {
+		color: var(--theme-text-muted);
+	}
+
+	& .emby-input {
+		box-sizing: border-box;
+		height: 3.25rem;
+		padding: 0 1rem;
+		border: 1px solid var(--theme-hairline);
+		border-radius: 4px;
+		background-color: color-mix(
+			in srgb,
+			var(--jf-palette-text-primary) 9%,
+			transparent
+		);
+		color: var(--jf-palette-text-primary);
+		font-size: 1rem;
+	}
+
+	& .emby-input:focus {
+		border-color: var(--theme-text-muted);
+		outline: none;
+	}
+
+	& .emby-button {
+		height: 3rem;
+		border-radius: 4px;
+		font-size: 1rem;
+		font-weight: 600;
+	}
+
+	& .button-submit {
+		background-color: var(--jf-palette-primary-main);
+		color: #fff;
+	}
+
+	/* Everything that is not the way in. */
+	& .emby-button.cancel {
+		background-color: color-mix(
+			in srgb,
+			var(--jf-palette-text-primary) 12%,
+			transparent
+		);
+		color: var(--jf-palette-text-primary);
+		font-weight: 400;
+	}
+
+	& .checkboxLabel {
+		color: var(--theme-text-muted);
+		font-size: 0.9rem;
+	}
 }

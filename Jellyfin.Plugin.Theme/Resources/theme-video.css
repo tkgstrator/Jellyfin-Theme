@@ -784,3 +784,62 @@ html[data-theme="light"]
 		background-color: rgba(0, 0, 0, 0.09);
 	}
 }
+
+/* --- the player ---------------------------------------------------- *
+ *
+ * Netflix's playback controls sit on a gradient rather than a bar, the scrubber
+ * is a thin red line with a red dot, and everything else is white on transparent
+ * with room around it. Jellyfin's are the same controls at half the size, in
+ * Jellyfin blue, on a flat panel.
+ *
+ * The player is the one surface where the theme has to be legible over arbitrary
+ * video, so nothing here relies on the page's ground colour. */
+#videoOsdPage {
+	& .videoOsdBottom {
+		background-image: linear-gradient(
+			to top,
+			rgba(0, 0, 0, 0.85) 0%,
+			rgba(0, 0, 0, 0.55) 55%,
+			transparent 100%
+		);
+		background-color: transparent;
+	}
+
+	& .osdTitle {
+		color: #fff;
+		font-size: 1.35rem;
+		font-weight: 600;
+	}
+
+	& :is(.osdPositionText, .osdDurationText, .osdTimeText) {
+		color: rgba(255, 255, 255, 0.75);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* The played portion is the only coloured thing in the frame. */
+	& .mdl-slider-background-lower {
+		background-color: var(--jf-palette-primary-main);
+	}
+
+	& .mdl-slider-background-upper {
+		background-color: rgba(255, 255, 255, 0.3);
+	}
+
+	& .osdPositionSlider::-webkit-slider-thumb {
+		background-color: var(--jf-palette-primary-main);
+		border-color: var(--jf-palette-primary-main);
+	}
+
+	& .osdPositionSlider::-moz-range-thumb {
+		background-color: var(--jf-palette-primary-main);
+		border-color: var(--jf-palette-primary-main);
+	}
+
+	& .buttons .paper-icon-button-light {
+		color: #fff;
+	}
+
+	& .buttons .paper-icon-button-light:hover {
+		color: rgba(255, 255, 255, 0.75);
+	}
+}
