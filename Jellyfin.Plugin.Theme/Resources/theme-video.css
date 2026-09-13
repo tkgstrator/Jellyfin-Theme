@@ -292,11 +292,48 @@ html[data-theme="light"]
 		}
 	}
 
-	/* Netflix separates episodes with a hairline; Jellyfin runs the rows together.
-	 * The episode number stays inside the title because Jellyfin writes
-	 * "1. Good News About Hell" as one string — there is nothing to move. */
-	& .listItem-largeImage + .listItem-largeImage {
-		border-top: 1px solid var(--theme-hairline);
+	/* --- episode list ---------------------------------------------- *
+	 *
+	 * Netflix's episode row is a hairline, a 16:9 still, a bold title, a muted
+	 * synopsis, and nothing else at rest. Jellyfin's is a 3:2 crop of the same
+	 * still, a title no heavier than the body text around it, and four buttons
+	 * sitting there permanently.
+	 *
+	 * The episode number stays inside the title: Jellyfin writes
+	 * "1. Good News About Hell" as one string, so there is nothing to move out. */
+	& .listItem-largeImage {
+		& + .listItem-largeImage {
+			border-top: 1px solid var(--theme-hairline);
+		}
+
+		/* The image is already a 16:9 still — Jellyfin just crops it to 3:2. */
+		& .listItemImage-large {
+			aspect-ratio: 16 / 9;
+			height: auto;
+			border-radius: 4px;
+		}
+
+		& .listItemBodyText:first-child {
+			color: #fff;
+			font-weight: 600;
+		}
+
+		& :is(.listItemMediaInfo, .listItem-overview) {
+			color: var(--theme-text-muted);
+			font-size: 0.9rem;
+		}
+
+		/* At rest the row is the episode. The controls, and the play button over the
+		 * still, arrive with the pointer. */
+		& :is(.listViewUserDataButtons, .listItemImageButton) {
+			opacity: 0;
+			transition: opacity 0.2s var(--theme-ease);
+		}
+
+		&:hover :is(.listViewUserDataButtons, .listItemImageButton),
+		&:focus-within :is(.listViewUserDataButtons, .listItemImageButton) {
+			opacity: 1;
+		}
 	}
 
 	/* A face is supporting information, not a shelf. Netflix does not show a cast
