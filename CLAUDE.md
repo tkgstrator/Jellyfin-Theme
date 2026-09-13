@@ -42,6 +42,8 @@ CI・リリース経路は姉妹プラグイン [Jellyfin-AmazonMusic-Metadata][
 .github/workflows/        integration.yaml, deployment.yaml
 docs/                     design.md（設計方針）, research/（Web UI 実測）, tokens.md
 scripts/                  package.sh, manifest.py, deploy.sh, meta.template.json
+                          seed-dev-media.sh, setup-dev-server.sh（検証用の仕込み）
+tools/shots/              スクリーンショット比較ビューア（bun dev、:17655）
 Jellyfin.Plugin.Theme/
   Plugin.cs               BasePlugin<PluginConfiguration>, IHasWebPages
   PluginServiceRegistrator.cs  IStartupFilter の DI 登録
@@ -50,7 +52,9 @@ Jellyfin.Plugin.Theme/
     ThemeInjection.cs           注入の純粋な文字列処理（ASP.NET 非依存・テスト対象）
     ThemeInjectionStartupFilter.cs  ミドルウェア本体
   Api/ThemeAssetController.cs   埋め込んだ CSS/JS の配信口
-  Resources/              theme.css, theme.js（埋め込みリソース）
+  Resources/              theme.css（共通・@import で下 2 つを引く）
+                          theme-video.css（Netflix 側）, theme-music.css（Apple Music 側）
+                          theme.js（埋め込みリソース）
 tests/Jellyfin.Plugin.Theme.Tests/
 Directory.Build.props     バージョンと Jellyfin バージョン/ABI
 ```
@@ -68,6 +72,18 @@ dotnet format --verify-no-changes     # CI と同じ書式チェック
 ./scripts/deploy.sh                   # 開発用 Jellyfin (:8098) に反映して再起動
 ./scripts/package.sh [version]        # dist/ にリリース成果物
 ```
+
+### 見た目の確認
+
+```bash
+./scripts/seed-dev-media.sh           # media/ にダミー（実在タイトル→実ポスターが付く）
+./scripts/setup-dev-server.sh         # ウィザード完了＋ライブラリ作成（冪等）
+cd tools/shots && bun dev             # スクリーンショット比較ビューア :17655
+```
+
+**CSS の確認に deploy は要らない。** Playwright でページを開き、`Resources/` の CSS を
+その場で流し込むほうが速い。deploy と再起動は最後の実機確認のときだけでよい。
+コンテナ内から dev サーバーは `http://jellyfin:8096`（`localhost:8098` はホスト側）。
 
 ### 環境まわりの既知の事情
 

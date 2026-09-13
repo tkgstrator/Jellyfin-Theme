@@ -10,9 +10,11 @@ public なので、再配布はライセンス上の問題になる。欲しい�
 
 ## 測り方
 
-Playwright MCP（`playwright@qtmleap-plugins`、`devflow:playwright` エージェント経由）で
-実ページを開き、`getComputedStyle` を読むのが最も確実。スクリーンショットの目視は
-色が sRGB 変換や JPEG 圧縮でずれるので、補助にとどめる。
+Playwright で実ページを開き、`getComputedStyle` を読むのが最も確実。スクリーンショットの
+目視は色が sRGB 変換や JPEG 圧縮でずれるので、補助にとどめる。
+
+**クラス名ではなく形と役割で要素を拾う。** どちらのサイトもクラス名はハッシュなので、
+「200px 前後の正方形」「h1」「赤い背景のボタン」のように条件で絞ると再現性がある。
 
 ```js
 // 対象要素を選んでから
@@ -48,13 +50,17 @@ Jellyfin の既定は [research/jellyfin-12-web.md](research/jellyfin-12-web.md)
 
 | 軸 | Netflix | Apple Music (dark) | Apple Music (light) | Jellyfin 既定 |
 | --- | --- | --- | --- | --- |
-| 背景 | | | | `#101010` |
+| 背景 | `#000` | `#1f1f1f` | `#fff` | `#101010` |
 | 面（カード・パネル） | | | | `#202020` |
-| アクセント | | | | `#00a4dc` |
-| 本文 | | | | |
-| 副次テキスト | | | | |
-| 罫・境界 | | | | |
+| アクセント | `#e50914` | `#fa586a`（リンク） | | `#00a4dc` |
+| 主 CTA の背景 | `#e50914` / 文字 `#fff` | `#d60017` / 文字 `#fff` | | |
+| 本文 | `#fff` | `rgba(255,255,255,.92)` | `rgba(0,0,0,.88)` | `rgba(255,255,255,.7)` |
+| 副次テキスト | | `rgba(255,255,255,.64)` | `rgba(0,0,0,.56)` | |
+| 罫・境界 | | 行自体には無し（内側の要素に引く） | | |
 | hover の重ね | | | | |
+
+**Apple Music の赤は 1 つではない。** アイコンの `#fa243c` は Web UI には出てこない。
+リンクは `#fa586a`、購読ボタンは `#d60017`。ダーク基調も純黒ではなく `#1f1f1f`。
 
 Jellyfin 側の対応変数は `--jf-palette-background-default` / `-background-paper` /
 `-primary-main` / `-text-primary` / `-text-secondary` / `-divider` / `-action-hover`。
@@ -63,13 +69,18 @@ Jellyfin 側の対応変数は `--jf-palette-background-default` / `-background-
 
 | 軸 | Netflix | Apple Music | Jellyfin 既定 |
 | --- | --- | --- | --- |
-| 角丸（カード） | | | |
-| 角丸（ボタン） | | | |
-| 影 | | | |
-| カードの縦横比 | | | `.portraitCard` = 2:3 |
+| 角丸（カード） | | `7px` | |
+| 角丸（ボタン） | `4px` | `1000px`（主 CTA）/ `24px`（副） | |
+| 影 | | **ほぼ無し**（`rgba(0,0,0,.01) 0 1px 1px`） | |
+| カードの縦横比 | | 正方形 204x204 | `.portraitCard` = 2:3 |
+| ボタンの高さ | `56px`（主 CTA）/ `32px`（ヘッダ） | `36px` | |
+| トラック行の高さ | — | `46px` | |
 | カード間の間隔 | | | |
 | セクション間の余白 | | | |
 | 行の左右パディング | | | |
+
+**影を付けすぎない。** Apple Music のアートワークには実質的に影が無い。
+「浮かせる」表現は Netflix 側（hover 時）だけの持ち物。
 
 `--jf-shape-borderRadius` / `--jf-shadows-*` / `--jf-spacing` が対応。
 
@@ -77,11 +88,15 @@ Jellyfin 側の対応変数は `--jf-palette-background-default` / `-background-
 
 | 軸 | Netflix | Apple Music | Jellyfin 既定 |
 | --- | --- | --- | --- |
-| 書体スタック | | | `"Noto Sans", sans-serif` |
-| セクション見出し | | | |
-| カードのタイトル | | | |
-| 本文 | | | |
-| 字間 | | | |
+| 書体スタック | `"Netflix Sans", "Helvetica Neue", "Segoe UI", Roboto` | `-apple-system, BlinkMacSystemFont, "SF Pro"` | `"Noto Sans", sans-serif` |
+| ヒーロー見出し | `56px/70px 700` | アルバム名 `26px/30px 700` | |
+| セクション見出し | `24px/normal 500` | `17px/22px 400` | |
+| カードのタイトル | | `13px/16px 400` | |
+| 本文 | | `12px/15px 400`（トラック行） | |
+| 字間 | `normal` | `normal` | |
+
+**両者とも字間はいじっていない。** `letter-spacing` を詰めるのは「それらしさ」ではなく
+単なる癖なので入れない。見出しの重みは Netflix が 500〜700、Apple Music は 400〜700。
 
 Jellyfin には書体ファミリ単体の変数が無い（`--jf-font-fontFamily` は生成されない）ので、
 `--jf-font-h1` 等を個別に上書きするか、セレクタで直接当てる。
@@ -101,4 +116,11 @@ Jellyfin には書体ファミリ単体の変数が無い（`--jf-font-fontFamil
 
 | # | サービス | ページ | 要素 | 測定日 |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| 1 | Apple Music | `music.apple.com/us/album/discovery/697194953` | body / h1 / h2 / アートワーク / トラック行 / ボタン | 2026-09-13 |
+| 2 | Apple Music | 同上（`colorScheme: light`） | 同上 | 2026-09-13 |
+| 3 | Apple Music | `music.apple.com/us/browse` | 正方形カード / 棚見出し | 2026-09-13 |
+| 4 | Netflix | `netflix.com`（未ログイン） | body / 赤ボタン / h1 / h2 | 2026-09-13 |
+
+**Netflix はブラウズ画面が測れていない。** ログインが要るため、4 は marketing サイト。
+ブランド色・角丸・書体・見出しはここでも同じものが使われているが、
+**カード hover の拡大率とイージングは未実測**。埋めるならログイン済みの手元ブラウザで測る。

@@ -50,6 +50,18 @@ dotnet test
 ./scripts/package.sh     # dist/ にリリース成果物
 ```
 
+見た目を確認するには、まず中身のあるライブラリを用意します。ダミーのメディアに
+実在のタイトルを付けるので、Jellyfin が本物のポスターとカバーを取ってきます。
+
+```bash
+./scripts/seed-dev-media.sh      # media/ にダミーを生成
+./scripts/setup-dev-server.sh    # ウィザード完了とライブラリ作成（冪等）
+cd tools/shots && bun dev        # スクリーンショット比較ビューア :17655
+```
+
+スタイルシートは `Resources/theme.css`（共通）から `theme-video.css`（Netflix 側）と
+`theme-music.css`（Apple Music 側）を `@import` しています。
+
 ## ライセンス
 
 [GPL-3.0](LICENSE)。Jellyfin 本体と同じライセンスです。
