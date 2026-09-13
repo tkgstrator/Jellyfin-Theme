@@ -561,6 +561,50 @@ html[data-theme="light"] #indexPage {
 			grid-column: 1 / -1;
 		}
 	}
+
+	/* Stock still reserves the hero's space down here — `.layout-desktop
+	 * .itemBackdrop` is given `height: 40vh` below 62.5em, which is the same
+	 * 1000px — while the detail controller declines to load a backdrop at all at
+	 * this width. The reservation is therefore empty by construction, and it is
+	 * the void: 40vh of nothing above the title.
+	 *
+	 * Scoped to the desktop layout because only that layout is wrong. A phone is
+	 * `layout-mobile`, where this element carries the artwork on its own
+	 * background rather than through the fixed layer, and is a working hero that
+	 * must be left alone. */
+	.layout-desktop
+	#itemDetailPage:is(
+		[data-item-type="Movie"],
+		[data-item-type="Series"],
+		[data-item-type="Season"],
+		[data-item-type="Episode"],
+		[data-item-type="BoxSet"]
+	) {
+		& #itemBackdrop {
+			display: none;
+		}
+
+		/* The ribbon is pulled up by exactly the height of the box that has just
+		 * gone away, so the pull has to go with it.
+		 *
+		 * It also has to stop being a row. Stock lays the title and the buttons out
+		 * side by side, which survives a film's name and not an episode's — those
+		 * carry the series and season too, and the title column collapses until the
+		 * buttons are sitting on top of the text. Jellyfin stacks this same ribbon
+		 * for `layout-mobile`; there is no narrower reason it should stay a row
+		 * here. */
+		& .detailRibbon {
+			display: block;
+			height: auto;
+			margin-top: 0;
+		}
+
+		/* Six buttons do not fit beside a poster on a phone-width window. */
+		& .mainDetailButtons {
+			flex-wrap: wrap;
+			row-gap: 0.5rem;
+		}
+	}
 }
 
 /* The hero fades into the ground, and in light mode the ground is white, so the
