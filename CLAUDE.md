@@ -78,7 +78,7 @@ dotnet format --verify-no-changes     # CI と同じ書式チェック
 ```bash
 ./scripts/seed-dev-media.sh           # media/ にダミー（実在タイトル→実ポスターが付く）
 ./scripts/setup-dev-server.sh         # ウィザード完了＋ライブラリ作成（冪等）
-cd tools/shots && bun dev             # スクリーンショット比較ビューア :17655
+bun dev                               # スクリーンショット比較ビューア :17655
 ```
 
 **CSS の確認に deploy は要らない。** Playwright でページを開き、`Resources/` の CSS を

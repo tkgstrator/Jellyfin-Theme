@@ -56,10 +56,11 @@ dotnet test
 ```bash
 ./scripts/seed-dev-media.sh      # media/ にダミーを生成
 ./scripts/setup-dev-server.sh    # ウィザード完了とライブラリ作成（冪等）
-cd tools/shots && bun dev        # スクリーンショット比較ビューア :17655
+bun dev                          # スクリーンショット比較ビューア :17655
 ```
 
-ビューアの読み先は `SHOTS_DIR`、ポートは `PORT` で変えられます。
+ビューアはリポジトリのルートから `bun dev` で起動します（`cd tools/shots && bun dev`
+でも同じです）。読み先は `SHOTS_DIR`、ポートは `PORT` で変えられます。
 
 スタイルシートは `Resources/theme.css`（共通）から `theme-video.css`（Netflix 側）と
 `theme-music.css`（Apple Music 側）を `@import` しています。

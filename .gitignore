@@ -32,6 +32,9 @@ TestResults/
 # Node
 # ============================================================================
 node_modules/
+# CI installs commitlint at the repo root, which writes a lockfile next to the
+# package.json the screenshot viewer is started from.
+bun.lock
 
 # ============================================================================
 # IDE

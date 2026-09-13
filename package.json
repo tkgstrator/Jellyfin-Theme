@@ -1,0 +1,7 @@
+{
+	"name": "jellyfin-plugin-theme-tools",
+	"private": true,
+	"scripts": {
+		"dev": "bun run tools/shots/server.ts"
+	}
+}
