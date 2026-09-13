@@ -41,11 +41,20 @@
 	--theme-applemusic-red: #fa586a;
 	--theme-applemusic-bg: #1f1f1f;
 
+	/* Measured on a real client: of "Netflix Sans", "Helvetica Neue", "Segoe UI"
+	 * and Roboto, not one resolves on a Linux browser, so the old stack fell all
+	 * the way through to Noto Sans — which is Jellyfin's own font. The theme was
+	 * declaring typography it never actually got.
+	 *
+	 * Both stacks now end at something that exists everywhere, and they stay
+	 * different from each other: Netflix's face is a grotesque, so the video half
+	 * asks for Helvetica and lands on Arial or Liberation Sans; Apple Music is SF,
+	 * so the music half asks for it by its Apple names first. */
 	--theme-font-video:
-		"Netflix Sans", "Helvetica Neue", "Segoe UI", Roboto, "Noto Sans",
-		sans-serif;
+		"Netflix Sans", "Helvetica Neue", Helvetica, Arial, "Liberation Sans",
+		system-ui, sans-serif;
 	--theme-font-music:
-		-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",
+		-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui,
 		"Hiragino Sans", "Noto Sans JP", sans-serif;
 
 	--theme-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
@@ -112,6 +121,56 @@ html[data-theme="light"] {
 :root:not(:has([data-role="page"].type-interior:not(.hide))) {
 	--jf-palette-primary-main: var(--theme-netflix-red);
 	--jf-palette-secondary-main: var(--theme-netflix-red);
+}
+
+/* Jellyfin sits on a 14.88px root — 93% of the browser default — which is why
+ * every measurement taken from Netflix or Apple Music landed 7% short when it
+ * was written in rem. Both products sit on 16. Raising the root scales the whole
+ * interface at once rather than each rule fighting the base separately. */
+html:root {
+	font-size: 100%;
+}
+
+/* The font has to be set on the document, not on the page element: the header,
+ * the drawer, menus and dialogs are all siblings of the page, so a page-scoped
+ * family never reaches them — which is how the navigation ended up still in
+ * Jellyfin's font while the page under it had changed. */
+:root,
+body {
+	font-family: var(--theme-font-video);
+}
+
+/* MUI writes a font shorthand onto each of its components from the theme it
+ * builds at runtime, so a component ignores whatever the document says. Named
+ * one by one rather than with a wildcard: the icons are a font too, and
+ * inheriting here would replace the glyphs with letters. */
+:is(
+	.MuiButton-root,
+	.MuiTypography-root,
+	.MuiMenuItem-root,
+	.MuiListItemText-primary,
+	.MuiInputBase-root,
+	.MuiChip-label,
+	.MuiTab-root,
+	.MuiToggleButton-root
+) {
+	font-family: inherit;
+}
+
+:root:has(#musicPage:not(.hide), #playlistsPage:not(.hide)),
+:root:has(
+	#itemDetailPage:not(.hide):is(
+			[data-item-type="MusicAlbum"],
+			[data-item-type="MusicArtist"],
+			[data-item-type="MusicGenre"],
+			[data-item-type="Audio"],
+			[data-item-type="Playlist"]
+		)
+) {
+	&,
+	& body {
+		font-family: var(--theme-font-music);
+	}
 }
 
 html[data-theme="light"] {
