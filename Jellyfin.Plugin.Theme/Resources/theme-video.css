@@ -291,6 +291,21 @@ html[data-theme="light"]
 			background-image: var(--theme-art-image) !important;
 		}
 	}
+
+	/* Netflix separates episodes with a hairline; Jellyfin runs the rows together.
+	 * The episode number stays inside the title because Jellyfin writes
+	 * "1. Good News About Hell" as one string — there is nothing to move. */
+	& .listItem-largeImage + .listItem-largeImage {
+		border-top: 1px solid var(--theme-hairline);
+	}
+
+	/* A face is supporting information, not a shelf. Netflix does not show a cast
+	 * row at all; this keeps it, quietly. */
+	@media (min-width: 700px) {
+		& .card.personCard {
+			width: 9.5%;
+		}
+	}
 }
 
 /* --- rows (home) -------------------------------------------------- */
