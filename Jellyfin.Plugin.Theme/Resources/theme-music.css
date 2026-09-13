@@ -339,6 +339,27 @@ html[data-theme="light"] {
 	}
 }
 
+/* Jellyfin hangs the narrow cover off the bottom of the text block so that it
+ * overlaps the backdrop above — but this page has no backdrop, so the overhang
+ * runs under the app bar and takes the top off the artwork. Anchoring it to the
+ * top of the block instead leaves the block too short to hold it, so the block
+ * also reserves the height stock caps the cover at. */
+.layout-mobile
+#itemDetailPage:is(
+	[data-item-type="MusicAlbum"],
+	[data-item-type="Audio"],
+	[data-item-type="Playlist"]
+) {
+	& .detailImageContainer .card {
+		top: 0;
+		bottom: auto;
+	}
+
+	& .infoWrapper {
+		min-height: 30vw;
+	}
+}
+
 /* Apple Music's two-column header only works while the text column is at least
  * as wide as the cover beside it. Both sides of the indent are fixed — 19rem of
  * cover and 21rem to clear it — so every pixel a narrower window takes comes out
