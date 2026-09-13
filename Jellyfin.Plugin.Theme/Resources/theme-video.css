@@ -246,16 +246,28 @@ html[data-theme="light"]
 		display: none;
 	}
 
-	/* Six to a row rather than nine. The percentage is of the scroller, and
-	 * Jellyfin's own ladder already narrows it further at small widths, so this
-	 * only needs to hold from tablet up. */
+	/* Measured off Netflix's own browse page at 1376 CSS px: tiles are 16:9, five
+	 * and a half to a row, about 10px apart, and a row repeats every ~220px. A
+	 * portrait poster at the same width is 3.4 times taller than that, which is
+	 * why the shelf never read as a shelf until theme.js started swapping in the
+	 * landscape artwork. See docs/tokens.md. */
 	@media (min-width: 700px) {
-		& .card.overflowPortraitCard {
-			width: 16.6%;
+		& .card:is(.overflowPortraitCard, .overflowBackdropCard) {
+			width: 18.2%;
+		}
+	}
+
+	/* theme.js marks a card once its 16:9 image has actually loaded, so this only
+	 * reshapes cards that have something to put in the new shape. The image comes
+	 * through a custom property because Jellyfin rewrites the image box's inline
+	 * style when the card scrolls into view; a declaration here survives that. */
+	& .card[data-theme-art="landscape"] {
+		& .cardPadder {
+			padding-bottom: 56.25%;
 		}
 
-		& .card.overflowBackdropCard {
-			width: 25%;
+		& .cardImageContainer {
+			background-image: var(--theme-art-image) !important;
 		}
 	}
 
