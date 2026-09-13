@@ -484,10 +484,17 @@ html[data-theme="light"] #indexPage {
 	 * height here is short of that on purpose, because the measurement comes from
 	 * the marketing page's standalone hero button and this one sits in a row of
 	 * 3rem circles that it would otherwise tower over. */
+	/* Spacing goes on the container, not as margins on the buttons: something in
+	 * Jellyfin's own rules zeroes their margins, and a series page — six buttons
+	 * rather than a film's five — ends up with the circles touching, reading as
+	 * one blob rather than five controls. */
+	& .mainDetailButtons {
+		column-gap: 0.75rem;
+	}
+
 	& .mainDetailButtons .btnPlay {
 		min-width: 6.5rem;
 		height: 3.4rem;
-		margin-right: 0.6rem;
 		border-radius: 4px;
 		background-color: #fff;
 		color: #000;
@@ -502,7 +509,6 @@ html[data-theme="light"] #indexPage {
 	& .mainDetailButtons .detailButton:not(.btnPlay) {
 		width: 3rem;
 		height: 3rem;
-		margin-right: 0.5rem;
 		border: 2px solid rgba(255, 255, 255, 0.5);
 		border-radius: 50%;
 		background-color: rgba(42, 42, 42, 0.6);
