@@ -500,13 +500,30 @@ html[data-theme="light"] #indexPage {
 	}
 
 	& .mainDetailButtons .btnPlay {
-		min-width: 6.5rem;
+		/* Stock stacks the button's contents, so a label added below would sit under
+		 * the triangle rather than beside it. */
+		flex-direction: row;
+		gap: 0.15rem;
+		min-width: 8rem;
 		height: 3.4rem;
+		padding: 0 1.5rem;
 		border-radius: 4px;
 		background-color: #fff;
 		color: #000;
+		font-size: 1.05rem;
 		font-weight: 500;
+		white-space: nowrap;
 		transition: background-color 0.2s;
+	}
+
+	/* Netflix labels its primary action; Jellyfin ships a bare triangle. The word
+	 * comes from the button's own title attribute rather than being written here,
+	 * because Jellyfin translates that attribute and a string in this file would
+	 * be English on every server in the world. It also switches between Play and
+	 * Resume on its own. */
+	& .mainDetailButtons .btnPlay::after {
+		content: attr(title);
+		margin-left: 0.5rem;
 	}
 
 	& .mainDetailButtons .btnPlay:hover {
@@ -842,4 +859,26 @@ html[data-theme="light"]
 	& .buttons .paper-icon-button-light:hover {
 		color: rgba(255, 255, 255, 0.75);
 	}
+}
+
+/* --- the library toolbar ------------------------------------------- */
+
+/* "Play All" and "Shuffle" sit in the header of every library page as a filled
+ * red pair, which makes them the loudest thing on a page whose job is browsing.
+ * Netflix has neither: you pick something, then you play it. They are one button
+ * group in the DOM, so they go together — leaving the shuffle behind would just
+ * be an orphan half of a control.
+ *
+ * `.MuiButtonGroup-contained` is the only filled group in that toolbar; the rest
+ * of the row is icon buttons. */
+:root:has(
+		#moviesPage:not(.hide),
+		#tvshowsPage:not(.hide),
+		#boxsetsPage:not(.hide),
+		#homevideos:not(.hide),
+		#musicvideos:not(.hide)
+	)
+	.MuiToolbar-root
+	.MuiButtonGroup-contained {
+	display: none;
 }
